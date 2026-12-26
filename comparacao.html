@@ -1,0 +1,333 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Comparação de previsões</title><pre id="o">carregando</pre><script>// Motor: emparceiramento suíço FIDE (Dutch, C.04.3) + modelo de resultados + Monte Carlo.
+// Jogadores são índices 0..N-1 (número inicial - 1). Resultado visto das brancas: 2 vitória, 1 empate, 0 derrota.
+// 3 = brancas ganham por W.O., 4 = pretas ganham por W.O., 5 = W.O. duplo. Adversário -1 = bye. Quem não aparece na última rodada saiu do torneio.
+function makeEngine(rating, ROUNDS, M) {
+  // Força inicial: diferenças de rating encolhidas, elite um pouco acima, mais o histórico em Mundiais (M.off)
+  const N = rating.length, PR = rating.map((r, i) => 2550 + M.kp * (r - 2550) + M.kH * Math.max(0, r - 2650) + (M.off ? M.off[i] : 0)), FED = M.fed || [], SD = rating.map(r => M.lo + (M.hi - M.lo) * Math.min(1, Math.max(0, (2700 - r) / 250))); // incerteza do rating: menor na elite
+  let seed = 1;
+  const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.283185307 * rnd());
+
+  function blank() {
+    return { r: 0, p: new Int16Array(N), met: new Uint8Array(N * N), opp: new Int16Array(N * ROUNDS).fill(-1),
+      fl: new Int8Array(N * (ROUNDS + 1)), h: new Int8Array(N * ROUNDS), nh: new Uint8Array(N), cd: new Int8Array(N), out: new Uint8Array(N), bye: new Uint8Array(N), res: new Uint8Array(N * ROUNDS) };
+  }
+  function clone(s) {
+    return { r: s.r, p: s.p.slice(), met: s.met.slice(), opp: s.opp.slice(), fl: s.fl.slice(), h: s.h.slice(), nh: s.nh.slice(), cd: s.cd.slice(), out: s.out.slice(), bye: s.bye.slice(), res: s.res.slice() };
+  }
+  function past(s, a, r) { return s.res[a * ROUNDS + r];
+  }
+  // aplica uma rodada completa: pares [brancas, pretas], resultados na mesma ordem
+  function apply(s, W, B, X) {
+    const r = s.r;
+    for (let k = 0; k < W.length; k++) {
+      const a = W[k], b = B[k], x = X[k];
+      if (b < 0) { s.p[a] += 2; s.fl[a * (ROUNDS + 1) + r] = 1; s.bye[a] = 1; continue; }
+      s.opp[a * ROUNDS + r] = b; s.opp[b * ROUNDS + r] = a;
+      if (x > 2) { if (x < 5) { const c = x === 3 ? a : b; s.p[c] += 2; s.fl[c * (ROUNDS + 1) + r] = 1; s.bye[c] = 1; } continue; }
+      const d = s.p[a] - s.p[b];
+      if (d) { s.fl[a * (ROUNDS + 1) + r] = d > 0 ? 1 : -1; s.fl[b * (ROUNDS + 1) + r] = d > 0 ? -1 : 1; }
+      s.res[a * ROUNDS + r] = x; s.met[a * N + b] = s.met[b * N + a] = 1;
+      s.h[a * ROUNDS + s.nh[a]++] = 1; s.h[b * ROUNDS + s.nh[b]++] = -1; s.cd[a]++; s.cd[b]--;
+      s.p[a] += x; s.p[b] += 2 - x;
+    }
+    s.r++;
+  }
+
+  // ---- emparceiramento ----
+  const pc = new Int8Array(N), ps = new Int8Array(N), top = new Uint8Array(N);
+  const LIMIT = { limit: 1 };
+  let S, last, nodes, calls;
+  const FL = (i, back) => { const r = S.r - back; return r < 0 ? 0 : S.fl[i * (ROUNDS + 1) + r]; };
+  function prefs() {
+    for (let i = 0; i < N; i++) {
+      const n = S.nh[i], d = S.cd[i], a = n ? S.h[i * ROUNDS + n - 1] : 0, b = n > 1 ? S.h[i * ROUNDS + n - 2] : 0;
+      if (!n) { pc[i] = ps[i] = 0; }
+      else if (a === b && a) { pc[i] = -a; ps[i] = 3; }
+      else if (d > 1 || d < -1) { pc[i] = d > 0 ? -1 : 1; ps[i] = 3; }
+      else if (d) { pc[i] = -d; ps[i] = 2; }
+      else { pc[i] = -a; ps[i] = 1; }
+      top[i] = last && S.p[i] > S.r ? 1 : 0;
+    }
+  }
+  const can = (a, b) => !S.met[a * N + b] && !(ps[a] === 3 && ps[b] === 3 && pc[a] === pc[b] && !top[a] && !top[b]);
+  const same = (a, b) => pc[a] !== 0 && pc[a] === pc[b];
+  const low = L => { let w = 0, b = 0, f = L.length & 1; for (const i of L) pc[i] > 0 ? w++ : pc[i] < 0 ? b++ : f++; return Math.max(0, Math.ceil((Math.abs(w - b) - f) / 2)); };
+
+  // S1 x S2 em ordem de transposição; lim = {x: cores contrariadas, y: preferências fortes contrariadas, ok: quem pode sobrar}
+  function transpose(S1, S2, x, y, ok) {
+    if (++calls > 6000 || nodes > 150000) throw LIMIT;
+    const m = S1.length, e = S2.length - m, used = new Uint8Array(S2.length), pick = new Int16Array(m);
+    let aw = 0, ab = 0, bw = 0, bb = 0, bn = 0, ow = 0, ob = 0, on = 0, mw = 0, mb = 0;
+    for (const i of S1) { pc[i] > 0 ? aw++ : pc[i] < 0 ? ab++ : 0; if (ps[i] === 1) pc[i] > 0 ? mw++ : mb++; }
+    for (const i of S2) { pc[i] > 0 ? bw++ : pc[i] < 0 ? bb++ : bn++; if (ps[i] === 1) pc[i] > 0 ? mw++ : mb++; if (e && ok(i)) pc[i] > 0 ? ow++ : pc[i] < 0 ? ob++ : on++; }
+    const need = (w, b, W, B, n) => Math.max(0, Math.max(0, w - B) + Math.max(0, b - W) - n);
+    const feas = (xl, yl) => {
+      const v = need(aw, ab, bw, bb, bn); if (v > xl) return false;
+      const vw = Math.max(0, aw - bb), vb = Math.max(0, ab - bw);
+      if (!bn && Math.max(0, vw - mw) + Math.max(0, vb - mb) > yl) return false;
+      if (e === 1) return (ow && need(aw, ab, bw - 1, bb, bn) <= xl) || (ob && need(aw, ab, bw, bb - 1, bn) <= xl) || (on && need(aw, ab, bw, bb, bn - 1) <= xl);
+      return ow + ob + on >= e;
+    };
+    const mv = (i, s2, d) => {
+      if (s2) { pc[i] > 0 ? bw += d : pc[i] < 0 ? bb += d : bn += d; if (e && ok(i)) pc[i] > 0 ? ow += d : pc[i] < 0 ? ob += d : on += d; }
+      else pc[i] > 0 ? aw += d : pc[i] < 0 ? ab += d : 0;
+      if (ps[i] === 1) pc[i] > 0 ? mw += d : mb += d;
+    };
+    if (!feas(x, y)) return null;
+    const cap = nodes + 4000;
+    const go = (k, xl, yl) => {
+      if (k === m) { if (e > 1) for (let j = 0; j < S2.length; j++) if (!used[j] && !ok(S2[j])) return false; return true; }
+      const a = S1[k];
+      for (let j = 0; j < S2.length; j++) {
+        if (used[j]) continue; const b = S2[j]; if (!can(a, b)) continue;
+        const v = same(a, b) ? 1 : 0, t = v && ps[a] > 1 && ps[b] > 1 ? 1 : 0;
+        if (v > xl || t > yl) continue;
+        if (++nodes > cap) return false;
+        used[j] = 1; pick[k] = j; mv(a, 0, -1); mv(b, 1, -1);
+        if (feas(xl - v, yl - t) && go(k + 1, xl - v, yl - t)) return true;
+        used[j] = 0; mv(a, 0, 1); mv(b, 1, 1);
+      }
+      return false;
+    };
+    return go(0, x, y) ? { pairs: S1.map((a, k) => [a, S2[pick[k]]]), left: S2.filter((_, j) => !used[j]) } : null;
+  }
+
+  // grupo homogêneo: S1/S2 originais e depois trocas entre as metades
+  function homog(L, P, x, y, ok) {
+    if (!P) return L.every(ok) ? { pairs: [], left: L.slice() } : null;
+    const n = L.length, A = L.slice(0, P), Z = L.slice(P);
+    let r = transpose(A, Z, x, y, ok); if (r) return r;
+    const swap = (I, J) => {
+      const a = A.filter((_, i) => !I.includes(i)).concat(J.map(j => Z[j])), z = Z.filter((_, j) => !J.includes(j)).concat(I.map(i => A[i]));
+      const o = (p, q) => S.p[q] - S.p[p] || p - q; return transpose(a.sort(o), z.sort(o), x, y, ok);
+    };
+    let tries = 0;
+    for (let d = 1; d < n && tries < 160; d++) for (let i = P - 1; i >= 0 && tries < 160; i--) {
+      const j = i + d - P; if (j < 0) break; if (j >= Z.length) continue; tries++;
+      if ((r = swap([i], [j]))) return r;
+    }
+    for (let k = 2; k <= Math.min(P, Z.length); k++) for (const c of [1, -1]) {
+      const I = [], J = [];
+      for (let i = P - 1; i >= 0 && I.length < k; i--) if (pc[A[i]] === c) I.push(i);
+      for (let j = 0; j < Z.length && J.length < k; j++) if (pc[Z[j]] === -c) J.push(j);
+      if (I.length === k && J.length === k && (r = swap(I, J))) return r;
+    }
+    if (n <= 12) for (let i = 0; i < P; i++) for (let i2 = i + 1; i2 < P; i2++) for (let j = 0; j < Z.length; j++) for (let j2 = j + 1; j2 < Z.length; j2++) if ((r = swap([i, i2], [j, j2]))) return r;
+    return null;
+  }
+
+  // máximo de pares possíveis (só para grupos pequenos; nos grandes sempre dá)
+  function maxPairs(L) {
+    const n = L.length; if (n > 12) { let w = 0, b = 0; for (const i of L) if (ps[i] === 3 && !top[i]) pc[i] > 0 ? w++ : b++; return Math.min(n >> 1, n - w, n - b); }
+    const memo = new Map();
+    const f = mask => {
+      if (!mask) return 0; let v = memo.get(mask); if (v !== undefined) return v;
+      const i = 31 - Math.clz32(mask & -mask), rest = mask & ~(1 << i); v = f(rest);
+      for (let j = i + 1; j < n; j++) if (rest >> j & 1 && can(L[i], L[j])) { v = Math.max(v, 1 + f(rest & ~(1 << j))); }
+      memo.set(mask, v); return v;
+    };
+    return f((1 << n) - 1);
+  }
+
+  function bracket(Mv, Rz, next) {
+    const ps0 = Mv.filter(m => Rz.some(q => can(m, q))), limbo = Mv.filter(m => !ps0.includes(m));
+    const nx = i => !next.length || next.some(q => can(i, q));
+    for (let M1 = Math.min(ps0.length, Rz.length); M1 >= 0; M1--) {
+      const mdp = ps0.slice(0, M1), lim = limbo.concat(ps0.slice(M1)), all = mdp.concat(Rz), mp = maxPairs(all);
+      if (mp < M1) continue;
+      for (let P = Math.min(mp, M1 + (Rz.length - M1 >> 1)); P >= M1; P--) {
+        const e = all.length - 2 * P, x0 = Math.max(0, low(all) - Math.max(0, e - 1)), seen = new Set();
+        for (let nok = 0; nok < (e ? 2 : 1); nok++) for (let x = x0; x <= P; x++) {
+          let mild = 0; { let w = 0, b = 0, wm = 0, bm = 0; for (const i of all) { if (pc[i] > 0) { w++; wm += ps[i] === 1; } else { b++; bm += ps[i] === 1; } } mild = w > b ? wm : bm; }
+          for (let y = Math.max(0, x0 - mild); y <= x; y++) for (let q = 0; q < 16; q++) {
+            const D1 = q & 8, U1 = q & 4, D2 = q & 2, U2 = q & 1;
+            if (!e && (D1 || D2) || !M1 && (U1 || U2)) continue;
+            const ok = i => (nok || nx(i)) && (D1 || FL(i, 1) !== 1) && (D2 || FL(i, 2) !== 1);
+            let tries = 0;
+            const go = (k, rest, xl, yl, acc) => {
+              if (k === M1) { if (++tries > 40) return null; const h = homog(rest, P - M1, xl, yl, ok); return h && { pairs: acc.concat(h.pairs), left: lim.concat(h.left) }; }
+              if (++nodes > 150000) throw LIMIT;
+              for (const b of rest) {
+                const a = mdp[k]; if (!can(a, b) || !U1 && FL(b, 1) === -1 || !U2 && FL(b, 2) === -1) continue;
+                const v = same(a, b) ? 1 : 0, t = v && ps[a] > 1 && ps[b] > 1 ? 1 : 0; if (v > xl || t > yl) continue;
+                const rr = rest.filter(z => z !== b); if (k === M1 - 1 && rr.length - 2 * (P - M1) < 2 && low(rr) > xl - v) continue;
+                const r = go(k + 1, rr, xl - v, yl - t, acc.concat([[a, b]])); if (r) return r; if (tries > 40) return null;
+              }
+              return null;
+            };
+            const r = go(0, Rz, x, y, []); if (r) return r;
+          }
+        }
+      }
+    }
+    return { pairs: [], left: Mv.concat(Rz) };
+  }
+
+  function colour(a, b) { // devolve [brancas, pretas]; a = mais bem ranqueado
+    const A = pc[a], B = pc[b], w = c => c > 0 ? [a, b] : [b, a];
+    if (!A && !B) return w(a & 1 ? -1 : 1);
+    if (A !== B) return w(A || -B);
+    if (ps[a] !== ps[b]) return w(ps[a] > ps[b] ? A : -B);
+    if (ps[a] === 3 && Math.abs(S.cd[a]) !== Math.abs(S.cd[b])) return w(Math.abs(S.cd[a]) > Math.abs(S.cd[b]) ? A : -B);
+    for (let k = 1; k <= Math.min(S.nh[a], S.nh[b]); k++) { const p = S.h[a * ROUNDS + S.nh[a] - k], q = S.h[b * ROUNDS + S.nh[b] - k]; if (p !== q) return w(-p); }
+    return w(A);
+  }
+
+  pair.approx = 0;
+  function pair(s) {
+    S = s; last = s.r === ROUNDS - 1; nodes = calls = 0; prefs();
+    const by = new Map(); for (let i = 0; i < N; i++) { if (s.out[i]) continue; const p = s.p[i]; by.has(p) ? by.get(p).push(i) : by.set(p, [i]); }
+    const G = [...by.keys()].sort((a, b) => b - a).map(k => by.get(k)), out = [];
+    let mv = [];
+    try { G.forEach((g, k) => { const r = bracket(mv, g, G[k + 1] || []); out.push(...r.pairs); mv = r.left; mv.sort((p, q) => s.p[q] - s.p[p] || p - q); }); }
+    catch (z) { if (z !== LIMIT) throw z; // resultados muito atípicos: emparceiramento aproximado, sem repetir adversário
+      out.length = 0; mv = []; const L = [].concat(...G), u = new Set();
+      for (const a of L) { if (u.has(a)) continue; const c = L.filter(b => b !== a && !u.has(b) && can(a, b)); if (!c.length) { mv.push(a); u.add(a); continue; }
+        const g = c.filter(b => s.p[b] === s.p[c[0]]), z2 = g.filter(b => !same(a, b)), b = (z2.length ? z2 : g)[(z2.length ? z2 : g).length >> 1]; u.add(a); u.add(b); out.push([a, b]); }
+      pair.approx++; }
+    let bye = -1;
+    if (mv.length === 1 && !s.bye[mv[0]]) bye = mv.pop();
+    if (mv.length) { // fecha a rodada: desfaz pares de baixo para cima até todos terem adversário
+      let steps = 0;
+      const full = (L, free) => {
+        if (!L.length) return [];
+        if (++steps > 3000) return null;
+        const a = L[0];
+        for (let j = 1; j < L.length; j++) if (can(a, L[j])) { const r = full(L.filter((_, z) => z && z !== j), free); if (r) return [[a, L[j]], ...r]; }
+        if (free && !s.bye[a]) { const r = full(L.slice(1), false); if (r) return [[a, -1], ...r]; }
+        return null;
+      };
+      for (;;) {
+        steps = 0; const r = mv.length <= 40 ? full(mv, mv.length & 1) : null;
+        if (r) { for (const q of r) q[1] < 0 ? bye = q[0] : out.push(q); break; }
+        if (!out.length || mv.length > 40) { // último recurso: troca com pares já formados
+          if (mv.length & 1) bye = mv.pop();
+          while (mv.length) {
+            const a = mv.shift(), b = mv.shift(); if (can(a, b)) { out.push([a, b]); continue; }
+            let q = out.length - 1, f = 0;
+            for (; q >= 0 && !f; q--) { const [c, d] = out[q]; if (can(a, c) && can(b, d)) { out[q] = [a, c]; out.push([b, d]); f = 1; } else if (can(a, d) && can(b, c)) { out[q] = [a, d]; out.push([b, c]); f = 1; } }
+            if (!f) out.push([a, b]);
+          }
+          break;
+        }
+        mv = mv.concat(out.pop()).sort((p, q) => s.p[q] - s.p[p] || p - q);
+      }
+    }
+    const hi = (a, b) => s.p[a] > s.p[b] || s.p[a] === s.p[b] && a < b;
+    const o = out.map(([a, b]) => hi(a, b) ? [a, b] : [b, a]);
+    o.sort((u, v) => s.p[v[0]] - s.p[u[0]] || (s.p[v[0]] + s.p[v[1]]) - (s.p[u[0]] + s.p[u[1]]) || u[0] - v[0]);
+    const res = o.map(([a, b]) => colour(a, b)); if (bye >= 0) res.push([bye, -1]); return res;
+  }
+
+  // ---- modelo de resultados ----
+  const pick = q => { const u = rnd(); return u < q[0] ? 2 : u < q[0] + q[1] ? 1 : 0; }; // z[3] = chances pela posição, quando há
+  // c = taxa de empate num jogo equilibrado. Sobe com o nível, na última rodada, entre líderes no fim e entre compatriotas na última
+  function drawC(a, b, s) {
+    let c = M.c + M.c1 * ((rating[a] + rating[b]) / 2 - 2550) / 100;
+    if (s && s.r >= ROUNDS - 2) {
+      if (s.c10r !== s.r) { s.c10 = [...s.p].sort((x, y) => y - x)[9]; s.c10r = s.r; }
+      if (s.p[a] >= s.c10 && s.p[b] >= s.c10) c += M.cT;
+      if (s.r === ROUNDS - 1) { c += M.cL; if (FED[a] && FED[a] === FED[b]) c += M.cS; }
+    }
+    return Math.max(0.05, c);
+  }
+  function probs(d, c) { const E = 1 / (1 + Math.pow(10, -(d + M.h) / 400)), D = Math.min(c * 4 * E * (1 - E), 1.9 * Math.min(E, 1 - E)); return [E - D / 2, D, 1 - E - D / 2]; }
+  function play(f, a, b, s) { return pick(probs(f[a] - f[b], drawC(a, b, s))); }
+  // força = rating corrigido pelos resultados já jogados (MAP com prior normal de desvio SD[i])
+  function strength(games) {
+    const m = Float64Array.from(PR), v = new Float64Array(N), k = Math.LN10 / 400, by = Array.from({ length: N }, () => []);
+    for (const [a, b, x] of games) if (x != null && x <= 2 && b >= 0) { by[a].push([b, x / 2, M.h]); by[b].push([a, 1 - x / 2, -M.h]); }
+    for (let it = 0; it < 12; it++) for (let i = 0; i < N; i++) {
+      let g = -(m[i] - PR[i]) / (SD[i] * SD[i]), H = 1 / (SD[i] * SD[i]);
+      for (const [o, x, h] of by[i]) { const E = 1 / (1 + Math.exp(-k * (m[i] - m[o] + h))), sc = 1 / (1 - M.c); g += k * (x - E) * sc; H += k * k * E * (1 - E) * sc; }
+      m[i] += g / H; v[i] = Math.sqrt(1 / H);
+    }
+    return { m, v };
+  }
+
+  // desempates: pontos, Buchholz corte 1, Buchholz, rating médio dos adversários corte 1
+  function ranking(s) {
+    const k1 = new Int32Array(N), k2 = new Int32Array(N), k3 = new Int32Array(N), L = Array.from({ length: N }, (_, i) => i);
+    for (let i = 0; i < N; i++) { let t = 0, mn = 99, q = 0, mr = 9999; for (let r = 0; r < s.r; r++) { const o = s.opp[i * ROUNDS + r], real = o >= 0 && s.met[i * N + o], p = real ? s.p[o] : Math.min(s.p[i], o >= 0 ? s.p[o] : s.r); t += p; if (p < mn) mn = p; if (real) { q += rating[o]; if (rating[o] < mr) mr = rating[o]; } } k1[i] = t - (mn < 99 ? mn : 0); k2[i] = t; k3[i] = q - (mr < 9999 ? mr : 0); }
+    L.sort((a, b) => s.p[b] - s.p[a] || k1[b] - k1[a] || k2[b] - k2[a] || k3[b] - k3[a] || a - b);
+    return { L, k1, k2 };
+  }
+  function playoff(T, f, log) { // T: empatados em 1º, na ordem de desempate; log recebe [a, b, vencedor, pontos de a em 2 jogos (x2) ou null]
+    const win = (a, b) => { const w = rnd() < 1 / (1 + Math.pow(10, -(f[a] - f[b]) / 400)) ? a : b; if (log && T.length > 2) log.push([a, b, w, null]); return w; };
+    if (T.length === 2) { const [a, b] = T, x = play(f, a, b) + 2 - play(f, b, a); const w = x > 2 ? a : x < 2 ? b : win(a, b); if (log) log.push([a, b, w, x]); return w; }
+    let n = 1; while (n < T.length) n *= 2;
+    let o = [0]; while (o.length < n) { const m = o.length * 2; o = o.flatMap(z => [z, m - 1 - z]); }
+    let Q = o.map(z => T[z]); while (Q.length > 1) { const nq = []; for (let i = 0; i < Q.length; i += 2) nq.push(Q[i] === undefined ? Q[i + 1] : Q[i + 1] === undefined ? Q[i] : win(Q[i], Q[i + 1])); Q = nq; }
+    return Q[0];
+  }
+  function finish(s, f) { const k = ranking(s); let n = 1; while (n < N && s.p[k.L[n]] === s.p[k.L[0]]) n++; const T = k.L.slice(0, n), log = [], c = n > 1 ? playoff(T, f, log) : k.L[0]; const L = [c, ...k.L.filter(i => i !== c)]; return { L, champ: c, tied: n, log, k1: k.k1, k2: k.k2 }; }
+
+  // rounds: [[w,b,x|null],...] por rodada
+  function load(rounds) { const s = blank(), g = []; let open = null; for (const R of rounds) { s.out.fill(1); for (const z of R) { s.out[z[0]] = 0; if (z[1] >= 0) s.out[z[1]] = 0; } if (R.some(z => z[2] == null)) { open = R; break; } apply(s, R.map(z => z[0]), R.map(z => z[1]), R.map(z => z[2])); g.push(...R); } if (open) g.push(...open.filter(z => z[2] != null)); return { s, open, games: g }; }
+
+  function simulate(rounds, n, sd, onStep) {
+    seed = sd; const { s: s0, open, games } = load(rounds), st = strength(games), f = new Float64Array(N);
+    const nextR = s0.r + (open ? 1 : 0), o = { n: 0, t: new Uint32Array(N), p: new Uint32Array(N), x: new Uint32Array(N), s: new Uint32Array(N), h: new Uint32Array(N * (2 * ROUNDS + 1)), w: new Uint32Array(2 * ROUNDS + 1), tie: 0, o: new Uint32Array(N * N), next: nextR };
+    // jogos ainda sem resultado da próxima rodada: título e pódio dos dois jogadores conforme o placar
+    const trk = (open ? open.filter(z => z[2] == null && z[1] >= 0) : s0.r < ROUNDS ? pair(s0).filter(z => z[1] >= 0) : []).map(z => [z[0], z[1], ...new Array(15).fill(0)]), tr = s0.r;
+    const w0 = open && open.map(z => z[0]), b0 = open && open.map(z => z[1]);
+    for (let k = 0; k < n; k++) {
+      for (let i = 0; i < N; i++) f[i] = st.m[i] + gauss() * st.v[i];
+      const s = clone(s0);
+      if (open) apply(s, w0, b0, open.map(z => z[2] != null ? z[2] : z[1] < 0 ? 2 : z[3] ? pick(z[3]) : play(f, z[0], z[1], s0)));
+      while (s.r < ROUNDS) {
+        const Q = pair(s), W = Q.map(z => z[0]), B = Q.map(z => z[1]);
+        if (s.r === nextR) for (const [a, b] of Q) if (b >= 0) { o.o[a * N + b]++; o.o[b * N + a]++; }
+        apply(s, W, B, Q.map(([a, b]) => b < 0 ? 2 : play(f, a, b, s)));
+      }
+      const e = finish(s, f); o.n++; o.t[e.champ]++; if (e.tied > 1) o.tie++; o.w[s.p[e.champ]]++;
+      for (const g of trk) { // g[2..4] vezes, [5..7] título brancas, [8..10] título pretas, [11..13] e [14..16] pódio; ordem: brancas perdem, empate, vencem
+        const a = g[0], b = g[1], x = past(s, a, tr); g[2 + x]++;
+        if (e.champ === a) g[5 + x]++; else if (e.champ === b) g[8 + x]++;
+        for (let q = 0; q < 3; q++) { if (e.L[q] === a) g[11 + x]++; else if (e.L[q] === b) g[14 + x]++; }
+      }
+      for (let q = 0; q < 3; q++) o.p[e.L[q]]++; for (let q = 0; q < 10; q++) o.x[e.L[q]]++;
+      for (let i = 0; i < N; i++) { o.s[i] += s.p[i]; o.h[i * (2 * ROUNDS + 1) + s.p[i]]++; }
+      if (onStep && k % 25 === 24) onStep(k + 1, n);
+    }
+    const K = 2 * ROUNDS + 1, idx = Array.from({ length: N }, (_, i) => i);
+    return { g: trk, n: o.n, tie: o.tie, next: nextR, t: [...o.t], p: [...o.p], x: [...o.x], s: [...o.s], w: [...o.w],
+      h: idx.map(i => { let a = 0, b = K; while (a < b && !o.h[i * K + a]) a++; while (b > a && !o.h[i * K + b - 1]) b--; return [a, ...o.h.slice(i * K + a, i * K + b)]; }),
+      o: nextR < ROUNDS ? idx.map(i => idx.filter(j => o.o[i * N + j]).sort((a, b) => o.o[i * N + b] - o.o[i * N + a]).slice(0, 8).map(j => [j, o.o[i * N + j]])) : [] };
+  }
+  // probabilidade média, integrando a incerteza da força dos dois
+  function odds(st, a, b, s0) { const c = drawC(a, b, s0); const s = Math.hypot(st.v[a], st.v[b]), q = [0, 0, 0]; let W = 0; for (let z = -2.5; z <= 2.51; z += 0.25) { const w = Math.exp(-z * z / 2), p = probs(st.m[a] - st.m[b] + z * s, c); W += w; for (let k = 0; k < 3; k++) q[k] += w * p[k]; } return q.map(v => v / W); }
+  // confrontos da próxima rodada: testa todos os desfechos dos jogos em aberto (até 6) ou sorteia 1.500
+  function project(rounds, sd) {
+    seed = sd; const { s: s0, open, games } = load(rounds), st = strength(games), op = (open || []).filter(z => z[2] == null && z[1] >= 0), pr = op.map(z => z[3] || odds(st, z[0], z[1], s0)), exact = op.length <= 6, n = exact ? 3 ** op.length : 1500, T = new Map();
+    if (s0.r + (open ? 1 : 0) >= ROUNDS) return null;
+    for (let c = 0; c < n; c++) {
+      let p = 1, q = c; const x = new Map(), s = clone(s0);
+      op.forEach((z, k) => { let v; if (exact) { v = q % 3; q = (q - v) / 3; p *= pr[k][2 - v]; } else { const u = rnd(); v = u < pr[k][0] ? 2 : u < pr[k][0] + pr[k][1] ? 1 : 0; p = 1 / n; } x.set(z, v); });
+      if (open) apply(s, open.map(z => z[0]), open.map(z => z[1]), open.map(z => z[2] != null ? z[2] : z[1] < 0 ? 2 : x.get(z)));
+      for (const [a, b] of pair(s)) { const i = Math.min(a, b < 0 ? a : b), j = b < 0 ? -1 : Math.max(a, b), k = i + ',' + j, t = T.get(k) || [i, j, 0, 0, 0, 0]; t[2] += p; if (a === i) t[3] += p; t[4] += p * s.p[i]; t[5] += j < 0 ? 0 : p * s.p[j]; T.set(k, t); }
+    }
+    return { exact, n, open: op.map((z, k) => [z[0], z[1], ...pr[k]]), next: s0.r + (open ? 1 : 0), L: [...T.values()].map(t => [t[0], t[1], t[2], t[3] / t[2], t[4] / t[2], t[5] / t[2]]) };
+  }
+  return { N, PR, project, odds, gauss, load, pair, apply, clone, blank, probs, play, strength, ranking, finish, simulate, setSeed: v => { seed = v; } };
+}
+
+</script><script>
+const D={"P":[["Carlsen, Magnus","NOR",2792],["Erigaisi, Arjun","IND",2741],["Nepomniachtchi, Ian","FID",2731],["Praggnanandhaa, R","IND",2728],["Aronian, Levon","USA",2727],["Nihal, Sarin","IND",2712],["Artemiev, Vladislav","FID",2707],["Abdusattorov, Nodirbek","UZB",2701],["Caruana, Fabiano","USA",2701],["Vachier-Lagrave, Maxime","FRA",2695],["Niemann, Hans Moke","USA",2694],["Xiong, Jeffery","USA",2694],["Sarana, Alexey","SRB",2681],["Yu, Yangyi","CHN",2679],["Duda, Jan-Krzysztof","POL",2678],["Dubov, Daniil","FID",2677],["Grischuk, Alexander","FID",2671],["Ponomariov, Ruslan","UKR",2666],["Giri, Anish","NED",2664],["Esipenko, Andrey","FID",2658],["Martirosyan, Haik M.","ARM",2640],["Dardha, Daniel","BEL",2631],["Jobava, Baadur","GEO",2631],["Keymer, Vincent","GER",2631],["Murzin, Volodar","FID",2631],["Mamedov, Rauf","AZE",2630],["Lazavik, Denis","BLR",2626],["Sargissian, Gabriel","ARM",2622],["Sargsyan, Shant","ARM",2622],["Anton Guijarro, David","ESP",2620],["Ivanchuk, Vasyl","UKR",2619],["Yakubboev, Nodirbek","UZB",2615],["Aravindh, Chithambaram Vr.","IND",2612],["Grandelius, Nils","SWE",2611],["Martinez Alcantara, Jose Eduardo","MEX",2611],["Deac, Bogdan-Daniel","ROU",2609],["Matlakov, Maxim","FID",2604],["Van Foreest, Jorden","NED",2603],["Pultinevicius, Paulius","LTU",2601],["Predke, Alexandr","SRB",2600],["Kozak, Adam","HUN",2598],["Ma, Qun","CHN",2597],["Sadhwani, Raunak","IND",2597],["Alekseenko, Kirill","AUT",2595],["Pranav, V","IND",2594],["Maurizzi, Marcandria","FRA",2591],["Shimanov, Aleksandr","FID",2589],["Kuzubov, Yuriy","UKR",2588],["Nesterov, Arseniy","FID",2588],["Chigaev, Maksim","ESP",2587],["Salem, A.R. Saleh","UAE",2585],["Bluebaum, Matthias","GER",2583],["Lu, Shanglei","CHN",2583],["Amin, Bassem","EGY",2582],["Bu, Xiangzhi","CHN",2581],["Suleymanli, Aydin","AZE",2581],["Bjerre, Jonas Buhl","DEN",2580],["Bok, Benjamin","NED",2580],["Tabatabaei, M. Amin","IRI",2575],["Bryakin, Mikhail","SRB",2574],["Lagarde, Maxime","FRA",2572],["Bellahcene, Bilel","ALG",2571],["Hong, Andrew","USA",2569],["Meier, Georg","URU",2567],["Makarian, Rudik","FID",2566],["Petrov, Nikita","MNE",2566],["Sjugirov, Sanan","HUN",2566],["Chanda, Sandipan","IND",2565],["Gareyev, Timur","NON",2565],["Svane, Rasmus","GER",2565],["Zemlyanskii, Ivan","FID",2564],["Sahidi, Samir","SVK",2564],["Velten, Paul","FRA",2563],["Quparadze, Giga","GEO",2561],["Seo, Jung Min","SWE",2561],["Alexakis, Dimitris","GRE",2560],["Hakobyan, Aram","ARM",2558],["Bai, Jinshi","CHN",2556],["Muradli, Mahammad","AZE",2553],["Paravyan, David","FID",2553],["Pranesh, M","IND",2552],["Ibarra Jerez, Jose Carlos","ESP",2551],["Jumabayev, Rinat","KAZ",2549],["Pantsulaia, Levan","GEO",2549],["Mendonca, Leon Luke","IND",2548],["Maksimovic, Bojan","SRB",2547],["Petrosyan, Manuel","ARM",2547],["Kollars, Dmitrij","GER",2546],["Grebnev, Aleksey","FID",2544],["Akobian, Varuzhan","USA",2542],["Gurel, Ediz","TUR",2539],["Kosakowski, Jakub","POL",2539],["Sanal, Vahap","TUR",2539],["Mchedlishvili, Mikheil","GEO",2538],["Erdogmus, Yagiz Kaan","TUR",2536],["Moroni, Luca Jr","ITA",2535],["Najer, Evgeniy","FID",2535],["Daneshvar, Bardiya","IRI",2532],["Kadric, Denis","MNE",2531],["Hovhannisyan, Robert","ARM",2530],["Livaic, Leon","CRO",2528],["Idani, Pouya","FRA",2526],["Karthikeyan, Murali","IND",2524],["Motylev, Alexander","ROU",2524],["Adhiban, B.","IND",2523],["Amar, Elham","NOR",2521],["Rakhmanov, Aleksandr","FID",2521],["Vetokhin, Savva","FID",2521],["Bernadskiy, Vitaliy","UKR",2520],["Dudin, Gleb","HUN",2519],["Erdos, Viktor","HUN",2518],["Romanov, Evgeny","MKD",2517],["Vokhidov, Shamsiddin","UZB",2516],["Makhnev, Denis","KAZ",2515],["Yuffa, Daniil","ESP",2514],["Grigoriants, Sergey","HUN",2513],["Volokitin, Andrei","UKR",2513],["Rasmussen, Allan Stig","DEN",2511],["Lodici, Lorenzo","ITA",2510],["Materia, Marco","FRA",2508],["Cheng, Bobby","AUS",2507],["Tin, Jingyao","SGP",2506],["Xiao, Tong(Qd)","CHN",2503],["Jacobson, Brandon","USA",2502],["Uskov, Artem","FID",2501],["Ponkratov, Pavel","FID",2500],["Can, Emre","TUR",2499],["Quesada Perez, Yasser","CUB",2498],["Svane, Frederik","GER",2497],["Riazantsev, Alexander","FID",2496],["Mitrabha, Guha","IND",2494],["Christiansen, Johan-Sebastian","NOR",2492],["Madaminov, Mukhiddin","UZB",2492],["Samunenkov, Ihor","UKR",2489],["Karthik, Venkataraman","IND",2487],["Drygalov, Sergey","FID",2486],["Ansat, Aldiyar","KAZ",2484],["Gholami Orimi, Mahdi","IRI",2483],["Goutham, Krishna H","IND",2482],["Bharath, Subramaniyam H","IND",2475],["Usov, Aleksandr E.","FID",2475],["Aronyak, Ghosh","IND",2473],["Van Foreest, Lucas","NED",2473],["Nogerbek, Kazybek","KAZ",2467],["Petkov, Momchil","BUL",2467],["Tsydypov, Zhamsaran","FID",2467],["Pranav, Anand","IND",2464],["Stefansson, Vignir Vatnar","ISL",2459],["Rasulov, Vugar","AZE",2458],["Zverev, Lev","FID",2455],["Begmuratov, Khumoyun","UZB",2451],["Sapenov, Daniyal","KAZ",2450],["Aditya, Mittal","IND",2449],["Kilic, Eray","TUR",2449],["Lysyj, Igor","FID",2447],["Suyarov, Mukhammadzokhid","UZB",2447],["Movahed, Sina","IRI",2446],["Seemann, Jakub","POL",2442],["Holm, Kristian Stuvik","NOR",2440],["Ahmad, Khagan","AZE",2437],["Priasmoro, Novendra","INA",2435],["Gokerkan, Cem Kaan","TUR",2434],["Mitusov, Semen","NOR",2430],["Davtyan, Artur","ARM",2429],["Babazada, Khazar","AZE",2426],["Haug, Havard","NOR",2423],["Lashkin, Jegor","MDA",2422],["Noe, Christopher","GER",2421],["Malek, Jan","POL",2420],["Wagner, Dennis","GER",2420],["Arrieta Hernandez, Cristian","COL",2420],["Kacharava, Nikolozi","GEO",2419],["Stribuk, Artiom","FID",2417],["Bazakutsa, Svyatoslav","UKR",2416],["Raczek, Krzysztof","POL",2415],["Hardaway, Brewington","USA",2413],["Sklokin-Bagiyan, Sergey","ARM",2413],["Nurgaliyev, Sauat","KAZ",2412],["Prraneeth, Vuppala","IND",2411],["Culum, Sanjin","BIH",2411],["Schneider, Ilja","GER",2411],["Ilamparthi, A R","IND",2410],["Ohanyan, Emin","ARM",2410],["Ahmadzada, Ahmad","AZE",2407],["Gretarsson, Helgi Ass","ISL",2407],["Ilinca, Felix-Antonio","ROU",2406],["Kong, Xiangrui","CHN",2403],["Tarhan, Adar","TUR",2395],["Patrelakis, Evaggelos","GRE",2394],["Orozbaev, Eldiyar","KGZ",2391],["Shogdzhiev, Roman","FID",2386],["Lenaerts, Lennert","BEL",2382],["Dau, Khuong Duy","VIE",2378],["Mamedov, Edgar","KAZ",2376],["Manafov, Vugar","AZE",2374],["Aswath, S","IND",2371],["Atabayev, Saparmyrat","TKM",2365],["Cunha, Lucas Aguiar","BRA",2359],["Gaehwiler, Gabriel","SUI",2356],["Daghli, Arash","IRI",2355],["Isanzhulov, Arystan","KAZ",2352],["Willow, Jonah B","ENG",2351],["Kvaloy, Aksel Bu","NOR",2346],["Vincenti, Leonardo","ITA",2346],["Poltorak, Sebastian","POL",2344],["Putnam, Liam","USA",2336],["Das, Sayantan","IND",2333],["George Samir, David","EGY",2329],["Balaji, Aaravamudhan","ENG",2326],["Rychagov, Nikita","EST",2322],["Harshavardhan, G B","IND",2315],["Baules Rodriguez, Jorge Luis","PAN",2287],["Markov, Mikhail","KGZ",2284],["Bakhrillaev, Bakhrom","UZB",2279],["Soltanici, Ruslan","MDA",2236],["Mendes, Aaron Reeve","CAN",2235],["Rappazzo, Johannes","SUI",2234],["Berend, Fred","LUX",2228],["Elier, Ali","LBA",2226],["Adeimi, Michel","LBN",2210],["Kuru, Atilla","TUR",2201],["Wanyama, Harold","UGA",2177],["Ince, Taylan Ruzgar","TUR",2147],["Carrasco Jacome, Bryan","ECU",2147],["Tregubenko, Nikolay","FID",2145],["Yilmaz, Baver","TUR",2123],["Testolin, Ryder","AUS",2017],["Thavarajah, Preshaan","AUS",1880]],"R":[[[1,115,2],[116,2,0],[3,117,2],[118,4,0],[5,119,0],[120,6,1],[7,121,2],[122,8,0],[9,123,2],[124,10,2],[11,125,2],[126,12,1],[13,127,2],[128,14,0],[15,129,1],[130,16,0],[17,131,2],[132,18,0],[19,133,1],[134,20,1],[21,135,0],[136,22,1],[23,137,0],[138,24,2],[25,139,1],[140,26,2],[27,141,2],[142,28,0],[29,143,1],[144,30,2],[31,145,1],[146,32,1],[33,147,1],[148,34,0],[35,149,2],[150,36,1],[37,151,1],[152,38,0],[39,153,1],[154,40,2],[41,155,1],[156,42,2],[43,157,2],[158,44,0],[45,159,2],[160,46,2],[47,161,2],[162,48,0],[49,163,2],[164,50,0],[51,165,0],[166,52,1],[53,167,1],[168,54,0],[55,169,2],[170,56,0],[57,171,2],[172,58,1],[59,173,2],[174,60,1],[61,175,0],[176,62,0],[63,177,1],[178,64,1],[65,179,1],[180,66,0],[67,181,1],[182,68,1],[69,183,0],[184,70,1],[71,185,2],[186,72,0],[73,187,0],[188,74,2],[75,189,1],[190,76,2],[77,191,0],[192,78,0],[79,193,2],[194,80,0],[81,195,2],[196,82,1],[83,197,2],[198,84,4],[85,199,2],[200,86,0],[87,201,2],[202,88,2],[89,203,2],[204,90,0],[91,205,2],[206,92,2],[93,207,2],[208,94,0],[95,209,2],[210,96,0],[97,211,0],[212,98,1],[99,213,0],[214,100,2],[101,215,2],[216,102,1],[103,217,2],[218,104,0],[105,219,2],[220,106,0],[107,221,2],[222,108,0],[109,223,2],[224,110,0],[111,225,2],[226,112,1],[113,227,2],[228,114,1]],[[2,87,2],[4,91,0],[6,214,2],[8,93,0],[10,228,2],[12,120,2],[14,101,0],[16,103,2],[18,105,1],[20,126,1],[22,134,1],[24,162,1],[26,164,2],[28,107,1],[30,168,2],[32,136,2],[34,109,2],[36,146,2],[38,111,1],[40,169,1],[42,170,2],[44,113,0],[46,171,2],[48,138,1],[50,140,1],[52,150,0],[54,144,0],[56,154,2],[58,166,2],[60,172,1],[62,156,1],[64,174,0],[66,160,0],[68,178,1],[70,182,1],[72,188,2],[74,176,0],[76,180,1],[78,190,1],[80,202,1],[82,184,2],[84,206,2],[86,1,0],[88,186,1],[89,3,1],[90,7,1],[92,192,0],[94,9,0],[96,13,0],[98,196,2],[100,194,2],[102,212,2],[104,17,1],[106,27,0],[108,35,1],[110,43,1],[112,216,0],[114,226,2],[115,198,2],[117,200,2],[119,45,1],[121,204,2],[123,208,2],[125,209,2],[127,210,2],[129,19,2],[131,218,2],[133,15,1],[135,49,2],[137,55,1],[139,29,1],[141,220,2],[143,25,0],[145,33,0],[147,31,1],[149,222,2],[151,39,0],[153,37,0],[155,53,1],[157,224,2],[159,5,0],[161,21,0],[163,23,0],[165,57,0],[167,41,1],[173,51,0],[175,59,2],[177,65,1],[179,63,1],[181,75,1],[183,71,2],[185,61,1],[187,79,1],[189,67,1],[191,81,0],[193,69,1],[195,73,2],[197,77,0],[199,97,0],[201,99,2],[203,116,2],[205,118,2],[207,122,1],[211,83,2],[213,85,1],[215,128,2],[217,130,0],[219,132,2],[221,142,1],[223,148,0],[225,152,0],[227,158,0],[124,47,1],[95,11,0]],[[1,81,2],[91,2,0],[9,84,2],[11,135,2],[13,175,2],[93,16,2],[27,183,1],[101,34,1],[113,56,1],[57,211,1],[144,72,1],[160,12,1],[3,90,0],[85,6,1],[7,89,1],[17,98,1],[102,18,0],[25,104,2],[105,28,1],[107,32,1],[33,108,2],[35,110,2],[111,36,1],[37,114,1],[138,38,0],[39,119,2],[43,124,1],[45,129,2],[47,137,0],[140,48,2],[150,50,1],[55,187,1],[156,58,2],[174,62,1],[202,78,0],[79,213,2],[190,80,0],[216,82,1],[109,4,0],[5,115,1],[117,8,0],[121,10,0],[123,14,1],[15,125,0],[127,20,0],[21,131,0],[126,22,2],[23,133,2],[130,26,2],[29,141,1],[134,30,2],[31,139,2],[41,147,1],[148,42,0],[149,44,2],[152,46,2],[49,155,1],[51,157,1],[53,165,2],[154,54,0],[59,167,1],[158,60,1],[63,181,1],[65,189,2],[172,66,0],[67,177,2],[176,68,2],[178,70,0],[71,179,1],[75,191,0],[77,195,2],[83,201,1],[182,86,0],[87,203,1],[188,94,2],[192,95,0],[205,96,0],[97,215,2],[206,100,2],[103,219,2],[214,106,1],[19,146,0],[166,24,0],[162,40,0],[169,52,1],[61,151,2],[180,64,1],[69,153,1],[184,76,2],[196,88,2],[186,112,0],[120,185,2],[122,193,2],[136,221,1],[142,207,1],[212,143,0],[228,145,0],[226,73,2],[198,74,0],[200,92,0],[99,197,2],[116,199,1],[118,204,2],[128,208,1],[209,132,2],[210,159,1],[218,161,0],[220,163,1],[164,217,2],[168,222,1],[170,223,2],[171,225,1],[224,173,0],[194,227,2]],[[11,1,1],[2,13,0],[93,9,0],[18,79,2],[78,25,0],[80,27,1],[90,33,0],[34,113,1],[101,35,2],[38,140,1],[137,39,2],[211,45,1],[56,144,2],[183,57,1],[72,160,1],[4,156,2],[6,89,2],[86,7,1],[8,91,2],[10,95,2],[12,97,1],[16,105,1],[96,17,1],[20,103,1],[98,23,1],[28,111,2],[107,31,1],[32,124,1],[36,126,2],[125,37,1],[42,130,1],[114,43,0],[50,134,2],[131,53,1],[54,149,1],[135,55,0],[62,150,0],[152,65,2],[66,174,1],[175,67,1],[70,176,1],[187,77,1],[81,188,2],[82,206,1],[84,216,2],[191,85,2],[119,3,0],[129,5,0],[14,120,1],[24,122,1],[145,29,0],[40,123,0],[141,41,2],[143,47,0],[146,48,1],[147,49,0],[155,51,2],[58,138,1],[157,59,1],[60,184,1],[167,61,0],[201,63,0],[181,71,0],[179,83,0],[213,87,0],[203,102,1],[104,158,0],[106,190,2],[108,196,2],[110,202,2],[112,214,2],[115,226,1],[153,15,0],[165,21,0],[22,142,1],[26,148,2],[30,154,0],[44,161,1],[46,164,2],[52,170,1],[64,169,1],[68,172,1],[173,69,0],[74,178,0],[177,75,2],[92,180,2],[94,182,2],[189,99,2],[100,192,2],[195,109,0],[207,117,2],[209,118,0],[215,121,0],[221,127,1],[133,194,2],[219,136,0],[139,205,2],[171,19,0],[76,186,2],[88,210,2],[185,116,1],[193,128,1],[151,212,2],[159,220,2],[199,162,0],[163,228,2],[208,166,0],[225,168,2],[222,197,0],[73,217,2],[132,218,2],[223,198,2],[227,200,0],[204,224,1]],[[1,56,null],[9,13,null],[33,11,null],[18,101,null],[25,137,null],[57,2,null],[72,4,null],[80,6,null],[81,8,null],[10,84,null],[27,93,null],[113,28,null],[140,34,null],[36,152,null],[150,38,null],[43,183,null],[45,191,null],[160,50,null],[55,211,null],[3,83,null],[5,86,null],[7,87,null],[103,12,null],[97,16,null],[17,90,null],[105,20,null],[23,96,null],[29,98,null],[31,106,null],[123,32,null],[35,107,null],[37,108,null],[39,110,null],[124,42,null],[47,112,null],[49,125,null],[53,130,null],[156,54,null],[61,131,null],[63,141,null],[144,66,null],[67,149,null],[158,70,null],[71,187,null],[77,155,null],[174,78,null],[79,175,null],[176,82,null],[206,14,null],[15,115,null],[21,118,null],[120,24,null],[121,26,null],[122,46,null],[48,126,null],[134,58,null],[59,133,null],[136,60,null],[138,62,null],[65,135,null],[69,139,null],[85,146,null],[89,154,null],[91,157,null],[178,92,null],[184,94,null],[95,177,null],[226,100,null],[102,189,null],[109,203,null],[111,207,null],[188,114,null],[216,22,null],[19,159,null],[161,40,null],[41,163,null],[162,44,null],[51,167,null],[172,52,null],[166,64,null],[169,68,null],[170,76,null],[179,88,null],[181,104,null],[190,119,null],[127,201,null],[196,129,null],[142,213,null],[202,143,null],[214,145,null],[221,147,null],[225,151,null],[180,30,null],[182,73,null],[192,74,null],[75,185,null],[99,193,null],[116,195,null],[117,209,null],[128,219,null],[194,132,null],[148,215,null],[197,153,null],[164,223,null],[200,165,null],[205,173,null],[168,210,null],[212,171,null],[186,222,null],[220,199,null],[228,204,null],[224,208,null],[198,218,null],[217,227,null]]]},C={"h":35,"lo":40,"hi":76,"kp":0.578,"kH":0.348,"c":0.382,"c1":0.058,"cL":0.05,"cT":0.2,"cS":0.12,"off":[23,51,7,22,-11,27,38,40,27,8,31,-10,-3,28,-14,48,37,-13,28,16,16,14,-59,39,42,14,49,4,46,27,-8,-13,0,-17,-10,17,11,18,0,-3,7,0,-15,13,16,0,30,-15,22,19,-1,10,1,5,6,16,32,0,27,-10,0,6,2,2,18,-4,-24,-3,2,-6,25,18,0,8,0,-7,9,17,19,-1,-12,-15,-21,0,25,-20,5,0,34,-25,31,17,21,0,34,-10,5,26,-11,-17,0,3,0,20,-11,14,-24,-5,0,30,-30,0,17,10,-2,30,-1,0,12,-4,17,16,-12,10,10,-4,-14,0,-3,-20,47,-37,46,11,29,-9,20,11,8,29,0,0,-25,27,-15,0,18,-33,1,-4,-8,14,-2,0,1,23,18,-6,-3,23,0,2,0,0,20,-4,0,0,0,-34,0,4,11,0,0,28,0,-13,0,0,0,0,-3,0,-7,0,0,0,0,-1,9,0,1,-6,2,0,0,-12,-24,0,28,0,-3,0,0,0,0,-16,0,0,11,0,12,-12,0,0,0,-26,7,0,0,-5,0,0,1,0,0,0],"fed":["NOR","IND","FID","IND","USA","IND","FID","UZB","USA","FRA","USA","USA","SRB","CHN","POL","FID","FID","UKR","NED","FID","ARM","BEL","GEO","GER","FID","AZE","BLR","ARM","ARM","ESP","UKR","UZB","IND","SWE","MEX","ROU","FID","NED","LTU","SRB","HUN","CHN","IND","AUT","IND","FRA","FID","UKR","FID","ESP","UAE","GER","CHN","EGY","CHN","AZE","DEN","NED","IRI","SRB","FRA","ALG","USA","URU","FID","MNE","HUN","IND","NON","GER","FID","SVK","FRA","GEO","SWE","GRE","ARM","CHN","AZE","FID","IND","ESP","KAZ","GEO","IND","SRB","ARM","GER","FID","USA","TUR","POL","TUR","GEO","TUR","ITA","FID","IRI","MNE","ARM","CRO","FRA","IND","ROU","IND","NOR","FID","FID","UKR","HUN","HUN","MKD","UZB","KAZ","ESP","HUN","UKR","DEN","ITA","FRA","AUS","SGP","CHN","USA","FID","FID","TUR","CUB","GER","FID","IND","NOR","UZB","UKR","IND","FID","KAZ","IRI","IND","IND","FID","IND","NED","KAZ","BUL","FID","IND","ISL","AZE","FID","UZB","KAZ","IND","TUR","FID","UZB","IRI","POL","NOR","AZE","INA","TUR","NOR","ARM","AZE","NOR","MDA","GER","POL","GER","COL","GEO","FID","UKR","POL","USA","ARM","KAZ","IND","BIH","GER","IND","ARM","AZE","ISL","ROU","CHN","TUR","GRE","KGZ","FID","BEL","VIE","KAZ","AZE","IND","TKM","BRA","SUI","IRI","KAZ","ENG","NOR","ITA","POL","USA","IND","EGY","ENG","EST","IND","PAN","KGZ","UZB","MDA","CAN","SUI","LUX","LBA","LBN","TUR","UGA","TUR","ECU","FID","TUR","AUS","AUS"]};const PQ=[.5335,.6441,.8743,.4709,-.2822,.3505,.0765],sgm=x=>1/(1+Math.exp(-x));
+function posOdds(ev,dElo,ply,c){const p=Math.min(2,ply/100),z=(PQ[0]+PQ[6]*p)*Math.max(-10,Math.min(10,ev))+Math.max(0,PQ[3]+PQ[4]*p)*dElo/100+(c?PQ[5]*Math.log((c[0]+10)/(c[1]+10)):0),t=PQ[1]+PQ[2]*p,w=sgm(z-t),l=sgm(-z-t);return [w,1-w-l,l]}
+
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),norm=s=>fold(s).replace(/[^a-z]+/g,' ').trim().split(' ').sort().join(' ');
+const NM=new Map(D.P.map((p,i)=>[norm(p[0]),i])),E=makeEngine(D.P.map(p=>p[2]),13,C),B='https://dock2.csslab.ca/api/v1/live/v1/events/wrb-2026',o=document.getElementById('o'),q=new URLSearchParams(location.search),rd=+(q.get('r')||5);
+(async()=>{try{
+ const R=D.R.map(r=>r.map(([a,b,x])=>[a-1,b-1,x])),pre=R.slice(0,rd-1),{s,games}=E.load(pre),st=E.strength(games);
+ const rr=await (await fetch(B+'/rounds/rapid-open-round-'+rd)).json(),bd=rr.boards.filter(b=>/^(1-0|0-1|1\/2-1\/2|½-½)$/.test(b.result));let by=0,miss=[],S=[],used=0;
+ const res=r=>r==='1-0'?0:r==='0-1'?2:1;let k=0;const W=async()=>{while(k<bd.length){const b=bd[k++];const a=NM.get(norm(b.white.name)),c=NM.get(norm(b.black.name));if(a==null||c==null){miss.push(b.white.name+' x '+b.black.name);continue}
+  const t=await (await fetch(B+'/games/'+encodeURIComponent(b.game_id))).text();by+=t.length;const g=JSON.parse(t);used++;const pg=E.odds(st,a,c,s);
+  for(const p of g.plies){if(p.ply<10||p.ply%10)continue;const m=p.human_bar||p.wdl_maia;if(!m||p.sf_eval_cp==null)continue;const ck=p.clock_white_s!=null&&p.clock_black_s!=null?[p.clock_white_s,p.clock_black_s]:null;S.push({g:b.game_id,ply:p.ply,y:res(b.result),m,src:p.human_bar?1:0,u:posOdds(p.sf_eval_cp/100,(st.m[a]-st.m[c])/.6,p.ply,ck),pg})}
+  o.textContent='jogos '+used+'/'+bd.length+' bytes '+by}};await Promise.all([W(),W(),W()]);
+ const L=(p,y)=>-Math.log(Math.max(1e-4,p[y])),mix=(a,b,w)=>{const r=a.map((v,i)=>Math.pow(Math.max(1e-4,v),1-w)*Math.pow(Math.max(1e-4,b[i]),w)),z=r[0]+r[1]+r[2];return r.map(v=>v/z)},avg=(f,A=S)=>A.reduce((t,s)=>t+f(s),0)/A.length;
+ const gs=[...new Set(S.map(s=>s.g))],df=gs.map(g=>{const A=S.filter(s=>s.g===g);return avg(s=>L(s.u,s.y)-L(s.m,s.y),A)}),md=df.reduce((a,b)=>a+b,0)/df.length,se=Math.sqrt(df.reduce((a,b)=>a+(b-md)**2,0)/(df.length-1)/df.length);
+ const f=v=>+v.toFixed(4),out={rodada:rd,jogos:used,amostras:S.length,barraHumana:avg(s=>s.src),bytes:by,miss,maiaSoma:f(avg(s=>s.m[0]+s.m[1]+s.m[2])),LL:{antes:f(avg(s=>L(s.pg,s.y))),nosso:f(avg(s=>L(s.u,s.y))),maia:f(avg(s=>L(s.m,s.y)))},difPorJogo:[f(md),'±',f(se)],mistura:[.25,.5,.75].map(w=>[w,f(avg(s=>L(mix(s.u,s.m,w),s.y)))]),fase:[[10,40],[50,80],[90,400]].map(([a,b])=>{const A=S.filter(s=>s.ply>=a&&s.ply<=b);return [a+'-'+b,A.length,f(avg(s=>L(s.u,s.y),A)),f(avg(s=>L(s.m,s.y),A))]}),empate:[f(avg(s=>s.y===1?1:0)),f(avg(s=>s.u[1])),f(avg(s=>s.m[1]))],placar:bd.map(b=>[NM.get(norm(b.white.name))+1,NM.get(norm(b.black.name))+1,b.result])};
+ o.textContent='PRONTO '+JSON.stringify(out)}catch(e){o.textContent='ERRO '+e.message}})();
+</script>
