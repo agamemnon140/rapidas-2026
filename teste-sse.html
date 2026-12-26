@@ -1,5 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Teste</title><pre id="o">esperando</pre><script>
-const o=document.getElementById('o'),B='https://dock2.csslab.ca/api/v1/live/v1/events/wrb-2026/stream?round=rapid-open-round-',L=[];
-for(const r of [5,6]){const e=new EventSource(B+r);e.onopen=()=>{L.push(r+' aberto');o.textContent=L.join(' | ')};e.onerror=()=>{L.push(r+' erro '+e.readyState);o.textContent=L.join(' | ')};
-for(const t of ['round','event','game'])e.addEventListener(t,m=>{let d='';try{const j=JSON.parse(m.data);d=Object.keys(j).join()+' full='+j.full+' mesas='+(j.round&&j.round.boards?j.round.boards.length:'-')}catch(x){d=x.message}L.push(r+' '+t+' '+d);o.textContent=L.join(' | ')})}
-</script>
