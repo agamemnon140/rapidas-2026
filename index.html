@@ -73,7 +73,7 @@ main{padding-block:28px 48px}
 .r button[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:var(--on)}
 .r.sim button[aria-pressed=true]{background:none;border:2px dashed var(--red);color:var(--red)}
 .pb{grid-column:2/-1;display:flex;height:22px;font-size:13px;font-weight:600;line-height:22px;border-radius:3px;overflow:hidden}
-.pb span{padding-inline:6px;white-space:nowrap;overflow:hidden}.pb span:nth-child(1){background:var(--fill);color:var(--on)}.pb span:nth-child(2){background:var(--drw);text-align:center}.pb span:nth-child(3){background:var(--blk);color:light-dark(#fff,#0f1430);text-align:right}
+.pb span{padding-inline:6px;white-space:nowrap;overflow:hidden}.pb span:empty{padding:0}.pb span:nth-child(1){background:var(--fill);color:var(--on)}.pb span:nth-child(2){background:var(--drw);text-align:center}.pb span:nth-child(3){background:var(--blk);color:light-dark(#fff,#0f1430);text-align:right}
 .im{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;font-size:14px;color:var(--mut)}.im b{color:var(--ink)}
 .im i{display:inline-flex;gap:3px}.im i u{width:14px;height:8px;border-radius:2px;background:var(--line)}.im i u.f{background:var(--fill)}.im.n4 i u{background:var(--red)}
 .srt{display:flex;align-items:center;gap:8px}.srt select{width:auto}
@@ -546,7 +546,7 @@ function games(){
   $('games').innerHTML=L.slice(0,cut).map(([g,k,im])=>{const [a,b,x,o]=g,p=i=>`<a href="#jogador" data-p="${i}">${esc(nm(i))}</a><span class="mut num">${RT[i]} · ${pt(s.p[i])} pt${s.p[i]>2?'s':''}</span>`;
     if(b<0)return `<div class="g"><span class="no mut">${k+1}</span><div>${p(a)}</div><span class="mut">bye</span><div></div></div>`;
     const lp=x==null?LP.get(a+'-'+b):null,u=(lp&&lp.p||E.odds(st,a,b)).map(v=>v*100),w=Math.round(u[0]),z=Math.round(u[2]),d=100-w-z;
-    return `<div class="g"><span class="no mut num">${k+1}</span><div>${p(a)}</div>${x>2?`<span class="mut">${lab[x]}</span>`:`<div class="r ${o===2?'sim':''}" role="group" aria-label="Resultado da mesa ${k+1}">${[[2,'1','Vitória das brancas'],[1,'½','Empate'],[0,'0','Vitória das pretas']].map(([v,t,l])=>`<button data-k="${k}" data-x="${v}" aria-label="${l}" aria-pressed="${x===v}">${t}</button>`).join('')}</div>`}<div class="b">${p(b)}</div><div class="pb num"><span style="width:${w}%">${w}%</span><span style="width:${d}%">${d}%</span><span style="width:${z}%">${z}%</span></div>${lp?posRow(lp):''}${impRow(im,a,b)}</div>`}).join('')||'<p class="mut">Nenhum jogador encontrado.</p>';
+    return `<div class="g"><span class="no mut num">${k+1}</span><div>${p(a)}</div>${x>2?`<span class="mut">${lab[x]}</span>`:`<div class="r ${o===2?'sim':''}" role="group" aria-label="Resultado da mesa ${k+1}">${[[2,'1','Vitória das brancas'],[1,'½','Empate'],[0,'0','Vitória das pretas']].map(([v,t,l])=>`<button data-k="${k}" data-x="${v}" aria-label="${l}" aria-pressed="${x===v}">${t}</button>`).join('')}</div>`}<div class="b">${p(b)}</div><div class="pb num" role="img" aria-label="Brancas ${w}%, empate ${d}%, pretas ${z}%"><span style="width:${w}%">${w>5?w+'%':''}</span><span style="width:${d}%">${d>5?d+'%':''}</span><span style="width:${z}%">${z>5?z+'%':''}</span></div>${lp?posRow(lp):''}${impRow(im,a,b)}</div>`}).join('')||'<p class="mut">Nenhum jogador encontrado.</p>';
   $('more').hidden=L.length<=cut&&!many[0]||!!q; $('more').textContent=many[0]?'Mostrar só as 20 primeiras':'Mostrar todas as '+r.length+' mesas';
   if(fk)$('games').querySelector(`[data-k="${fk[0]}"][data-x="${fk[1]}"]`)?.focus();
 }
@@ -748,7 +748,7 @@ function sfStart(){
         if(t.startsWith('bestmove')){const c=sfCur;sfCur=null;if(c.s){const k=c.fen.split(' ')[1]==='b'?-1:1,v=c.s[1]*k;evs.set(c.fen,c.s[0]==='cp'?{ev:v/100}:{ev:v>0?10:-10,mate:v})}else evs.set(c.fen,null);applyPos(c.key);sfNext()}}};
     w.postMessage('uci')}catch{sf=false}
 }
-function sfNext(){if(!sf||sfCur||document.hidden)return;let j;while((j=sfQ.shift())){const l=LP.get(j);if(l&&!evs.has(l.fen)){sfCur={key:j,fen:l.fen};sf.postMessage('position fen '+l.fen);sf.postMessage('go movetime 150');return}}posDone()}
+function sfNext(){if(!sf||sfCur||document.hidden)return;let j;while((j=sfQ.shift())){const l=LP.get(j);if(l&&evs.has(l.fen))applyPos(j);else if(l){sfCur={key:j,fen:l.fen};sf.postMessage('position fen '+l.fen);sf.postMessage('go movetime 150');return}}posDone()}
 function applyPos(key){const l=LP.get(key);if(!l)return;const e=evs.get(l.fen);if(!e)return;const [a,b]=key.split('-').map(Number);l.ev=e.ev;l.mate=e.mate;l.p=posOdds(e.ev,ST.m[a]-ST.m[b],l.ply,l.ck);clearTimeout(drawT);drawT=setTimeout(games,1200)}
 // refaz a simulação quando alguma das 25 primeiras mesas muda bastante, no máximo uma vez por minuto
 function posDone(){
