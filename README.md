@@ -19,3 +19,7 @@ Inclui o [stockfish.js](https://github.com/nmrugg/stockfish.js) 17.1 (build lite
 ## Bandeiras
 
 [Twemoji](https://github.com/jdecked/twemoji), CC BY 4.0.
+
+## Agenda
+
+Entre um dia e outro a página não consulta Lichess nem Maia. A leitura volta 5 minutos antes da 6ª rodada (27/12, 14h de Istambul) e da 10ª (28/12, 14h) e para quando a 13ª termina. Resultados oficiais gravados até a 5ª rodada, com o emparceiramento oficial da 6ª.
