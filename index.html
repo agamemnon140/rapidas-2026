@@ -190,7 +190,7 @@ th.l,td.l{text-align:left}td a{color:inherit;font-weight:600;text-decoration:non
     <div><h3>Confrontos</h3><p>O emparceiramento segue o sistema suíço FIDE (Dutch) em vigor desde fevereiro de 2026. Testado contra as cinco rodadas já publicadas, acertou os 570 pares e as 570 cores.</p></div>
     <div><h3>Força e resultados</h3><p>Ajuste em 6.282 partidas dos Mundiais de Rápidas de 2021 a 2025. Nesses torneios o favorito rende cerca de 10 pontos percentuais abaixo do que o rating prevê, então o modelo encolhe as diferenças de rating. Entram também o histórico do jogador em Mundiais e o que ele já fez neste. Brancas valem 35 pontos de rating.</p></div>
     <div><h3>Empates</h3><p>Partem de 38% em jogos equilibrados e sobem com o nível dos jogadores. Na última rodada sobem mais, e bastante quando os dois estão no top 10 nas duas últimas. Entre compatriotas há um acréscimo pequeno só na última rodada, porque a amostra é curta. Jogador sem chance de prêmio não muda a conta: os dados não mostram efeito.</p></div>
-    <div><h3>Chance pela posição</h3><p>Com a partida em andamento, a chance vem da avaliação do Stockfish, que roda no seu navegador, somada ao rating, ao relógio e à fase do jogo. Os pesos foram ajustados em 456 partidas das quatro primeiras rodadas. Vale a partir do 5º lance. A simulação do torneio usa essas chances e se refaz no máximo uma vez por minuto.</p></div>
+    <div><h3>Chance durante o jogo</h3><p>Nas 100 primeiras mesas vem do <a href="https://www.maiachess.com/live/wrb-2026" style="color:inherit">Maia</a>, da Universidade de Toronto, um modelo treinado para prever o que humanos jogam, e não o lance perfeito. Em 919 posições de 100 jogos da 5ª rodada ele previu o resultado melhor que o modelo desta página (erro logarítmico 0,76 contra 0,85). Nas outras mesas, ou se o Maia cair, a chance vem do Stockfish no seu navegador, somado a rating, relógio e fase do jogo. O risco de erro grave também é do Maia. A simulação do torneio usa essas chances e se refaz no máximo uma vez por minuto.</p></div>
     <div><h3>Título</h3><p>Empate em primeiro lugar vai a play-off: dois jogadores fazem duas partidas e, se preciso, morte súbita; três ou mais jogam mata-mata. As outras posições usam Buchholz corte 1, Buchholz e rating médio dos adversários. O regulamento não diz como ordenar quem perde o play-off; aqui vale o desempate.</p></div>
     <div><h3>Prêmios</h3><p>São 350 mil euros para as 35 primeiras posições. Quem termina com a mesma pontuação divide por igual, inclusive no empate em primeiro.</p></div>
     <div><h3>Evolução</h3><p>Cada ponto refaz a previsão só com o que se sabia na época. Antes do torneio, contam só o rating e o histórico em Mundiais. As cinco primeiras usam 20 mil simulações; as calculadas na página, duas mil, com margem de até 2 pontos percentuais.</p></div>
@@ -545,7 +545,7 @@ let ST;
 const LP=new Map(); let lpv=0;
 const withP=I=>I.map((q,k)=>k<I.length-1?q:q.map(g=>{const l=g[2]==null&&LP.get(g[0]+'-'+g[1]);return l&&l.p?[...g.slice(0,3),l.p]:g}));
 const ck=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-const posRow=l=>`<div class="im num"><b>${l.p?'Posição '+(l.mate?'com mate em '+Math.abs(l.mate)+(l.mate>0?' para as brancas':' para as pretas'):(l.ev>=.05?'+':l.ev<=-.05?'−':'')+dec(Math.abs(l.ev))):'Em andamento'}</b><span>lance ${l.mv}</span>${l.ck?`<span>relógio ${ck(l.ck[0])} x ${ck(l.ck[1])}</span>`:''}</div>`;
+const posRow=l=>`<div class="im num"><b>${l.mate?'Mate em '+Math.abs(l.mate)+(l.mate>0?' para as brancas':' para as pretas'):l.ev!=null?'Posição '+(l.ev>=.05?'+':l.ev<=-.05?'−':'')+dec(Math.abs(l.ev)):'Em andamento'}</b><span>lance ${l.mv}</span>${l.ck?`<span>relógio ${ck(l.ck[0])} x ${ck(l.ck[1])}</span>`:''}${l.risk!=null?`<span>${l.turn==='b'?'pretas':'brancas'} com ${Math.round(100*l.risk)}% de risco de erro grave</span>`:''}${l.p?`<span>chance: ${l.src==='maia'?'Maia':'modelo da página'}</span>`:''}</div>`;
 const strengthNow=k=>E.strength([].concat(...R.slice(0,k).map(r=>r.filter(g=>g[3]!==2)))); // força antes da rodada k
 
 function setRes(k,g,x,o){ if(k<R.length-1){R.length=k+1;champ=null;say('Rodadas seguintes removidas, porque dependiam deste resultado. Use Desfazer para voltar.')} g[2]=x;g[3]=x==null?0:o }
@@ -781,19 +781,38 @@ function sfStart(){
         if(t.startsWith('bestmove')){const c=sfCur;sfCur=null;if(c.s){const k=c.fen.split(' ')[1]==='b'?-1:1,v=c.s[1]*k;evs.set(c.fen,c.s[0]==='cp'?{ev:v/100}:{ev:v>0?10:-10,mate:v})}else evs.set(c.fen,null);applyPos(c.key);sfNext()}}};
     w.postMessage('uci')}catch{sf=false}
 }
-function sfNext(){if(!sf||sfCur||document.hidden)return;let j;while((j=sfQ.shift())){const l=LP.get(j);if(l&&evs.has(l.fen))applyPos(j);else if(l){sfCur={key:j,fen:l.fen};sf.postMessage('position fen '+l.fen);sf.postMessage('go movetime 150');return}}posDone()}
-function applyPos(key){const l=LP.get(key);if(!l)return;const e=evs.get(l.fen);if(!e)return;const [a,b]=key.split('-').map(Number);l.ev=e.ev;l.mate=e.mate;l.p=posOdds(e.ev,(ST.m[a]-ST.m[b])/.6,l.ply,l.ck);if(!drawT)drawT=setTimeout(()=>{drawT=0;games();count()},1500)}
+function sfNext(){if(!sf||sfCur||document.hidden)return;let j;while((j=sfQ.shift())){const l=LP.get(j);if(!l||l.src==='maia')continue;if(evs.has(l.fen))applyPos(j);else{sfCur={key:j,fen:l.fen};sf.postMessage('position fen '+l.fen);sf.postMessage('go movetime 150');return}}posDone()}
+function applyPos(key){const l=LP.get(key);if(!l||l.src==='maia')return;const e=evs.get(l.fen);if(!e)return;const [a,b]=key.split('-').map(Number);l.ev=e.ev;l.mate=e.mate;l.p=posOdds(e.ev,(ST.m[a]-ST.m[b])/.6,l.ply,l.ck);if(!drawT)drawT=setTimeout(()=>{drawT=0;games();count()},1500)}
 const count=()=>{$('lv').textContent=$('lv').textContent.replace(/\d+ de \d+ jogos em andamento/,`${[...LP.values()].filter(v=>v.p).length} de ${LP.size} jogos em andamento`)};
 // refaz a simulação quando alguma das 25 primeiras mesas muda bastante, no máximo uma vez por minuto
-function posDone(){
-  games();count();let mx=0;R[R.length-1].slice(0,25).forEach(g=>{const k=g[0]+'-'+g[1],l=LP.get(k);if(g[2]==null&&l&&l.p){const o=lastP.get(k);mx=Math.max(mx,o?Math.abs(l.p[0]+l.p[1]/2-o):1)}});
+function posDone(){games();count();maybeRun()}
+function maybeRun(){
+  let mx=0;R[R.length-1].slice(0,25).forEach(g=>{const k=g[0]+'-'+g[1],l=LP.get(k);if(g[2]==null&&l&&l.p){const o=lastP.get(k);mx=Math.max(mx,o!=null?Math.abs(l.p[0]+l.p[1]/2-o):1)}});
   if(mx<.08||worker||Date.now()-lastRun<60000)return;lastRun=Date.now();lastP=new Map([...LP].filter(z=>z[1].p).map(([k,l])=>[k,l.p[0]+l.p[1]/2]));lpv++;project();run(2000);
+}
+// ---- Maia (CSSLab, Universidade de Toronto): chance de vitória, empate e derrota entre humanos, nas 100 primeiras mesas ----
+const MB='https://dock2.csslab.ca/api/v1/live/v1/events/wrb-2026';let mES=null,mK=-1,mOK=false,mT;
+function maiaBoards(k,B){
+  if(k!==R.length-1)return;const open=new Set(R[k].filter(g=>g[2]==null).map(g=>g[0]+'-'+g[1]));let ch=0;
+  for(const b of B||[]){if(b.status!=='live'||!b.fen)continue;const a=NM.get(norm(b.white&&b.white.name||'')),c=NM.get(norm(b.black&&b.black.name||'')),key=a+'-'+c;if(!open.has(key))continue;
+    const o=LP.get(key)||{},w=b.bar&&b.bar.length===3&&b.bar.every(v=>v>=0&&v<=1)?b.bar:null;if(!w&&!(o.src==='maia'))continue;
+    const ck=[b.clock_white_s,b.clock_black_s].every(v=>typeof v==='number')?[b.clock_white_s,b.clock_black_s]:o.ck;
+    LP.set(key,{...o,fen:b.fen,ply:+b.ply||0,mv:Math.max(1,Math.ceil((+b.ply||0)/2)),ck,p:w||o.p,src:'maia',ev:typeof b.sf_cp==='number'?b.sf_cp/100:o.ev,mate:b.sf_mate!=null?+b.sf_mate:b.sf_cp!=null?null:o.mate,risk:typeof b.risk==='number'?b.risk:null,turn:b.fen.split(' ')[1]});ch=1}
+  if(ch&&!drawT)drawT=setTimeout(()=>{drawT=0;games();count();maybeRun()},1500);
+}
+function maiaStop(){if(mES){mES.close();mES=null}clearTimeout(mT);mOK=false}
+async function maiaPoll(k){clearTimeout(mT);if(mES||!liveOn||document.hidden||k!==mK)return;try{const r=await fetch(MB+'/rounds/rapid-open-round-'+(k+1),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();mOK=true;maiaBoards(k,j.boards)}catch{mOK=false}mT=setTimeout(()=>maiaPoll(k),30000)}
+function maia(k){ // uma conexão por página; se cair de vez, consulta a cada 30 s
+  if(document.hidden||!liveOn)return maiaStop();if(k===mK&&(mES||mOK))return;maiaStop();mK=k;
+  if(typeof EventSource==='undefined')return maiaPoll(k);
+  const es=mES=new EventSource(MB+'/stream?round=rapid-open-round-'+(k+1));es.addEventListener('round',e=>{if(es!==mES)return;try{const m=JSON.parse(e.data);mOK=true;maiaBoards(k,m.round&&m.round.boards)}catch{}});
+  es.onerror=()=>{if(es!==mES)return;mOK=false;if(es.readyState===2){mES=null;mT=setTimeout(()=>maiaPoll(k),10000)}};
 }
 function takePos(k,pos){
   if(k!==R.length-1)return;for(const key of [...LP.keys()])if(!pos.has(key)||R[k].some(g=>g[0]+'-'+g[1]===key&&g[2]!=null))LP.delete(key);
-  for(const g of R[k]){const key=g[0]+'-'+g[1],q=pos.get(key);if(!q||g[2]!=null)continue;const o=LP.get(key);LP.set(key,{...(o||{}),...q});if(evs.has(q.fen))applyPos(key);else if(!sfQ.includes(key))sfQ.push(key)}
+  for(const g of R[k]){const key=g[0]+'-'+g[1],q=pos.get(key);if(!q||g[2]!=null)continue;const o=LP.get(key);if(o&&o.src==='maia'&&mOK&&o.ply>=q.ply-3)continue;LP.set(key,{...(o||{}),...q,src:'sf',risk:null});if(evs.has(q.fen))applyPos(key);else if(!sfQ.includes(key))sfQ.push(key)}
   sfQ=R[k].map(g=>g[0]+'-'+g[1]).filter(j=>sfQ.includes(j)); // mesas de cima primeiro
-  if(evs.size>4000)evs.clear();if(sf===null){sf=undefined;sfStart()}games();sfNext();
+  if(evs.size>4000)evs.clear();if(sfQ.length&&sf===null){sf=undefined;sfStart()}games();sfNext();maia(k);
 }
 let liveOn=true,liveT,liveBusy=false,lastSig='';
 async function liveRound(k){
@@ -820,7 +839,7 @@ async function live(){
     const sig=JSON.stringify(N.map(X));
     if(sig!==lastSig){const first=!lastSig,was=R.length;
       if(!first){const old=new Map((R[N.length-1]||[]).filter(g=>g[2]!=null&&g[3]!==2).map(g=>[g[0]+'-'+g[1],1])),now=Date.now();for(const g of N[N.length-1])if(g[2]!=null&&g[3]!==1&&!old.has(g[0]+'-'+g[1]))NEW.set(g[0]+'-'+g[1],now)}lastSig=sig;if(sig!==JSON.stringify(R.map(X))){R=N;champ=null;if(first||view>=was-1||view>=R.length)view=R.length-1;undo=[];render()}}
-    if(PS)takePos(...PS);const np=[...LP.values()].filter(v=>v.p).length;if(LP.size)note=` ${np} de ${LP.size} jogos em andamento avaliados pela posição.`+note;else if(PS===null)note=` O Lichess ainda não abriu a ${ord(R.length)}.`+note;
+    if(PS)takePos(...PS);const np=[...LP.values()].filter(v=>v.p).length;if(LP.size)note=` ${np} de ${LP.size} jogos em andamento com chance pela posição${[...LP.values()].some(v=>v.src==='maia')?', pelo Maia':''}.`+note;else if(PS===null)note=` O Lichess ainda não abriu a ${ord(R.length)}.`+note;
     {const T=R[R.length-1].map(g=>g[0]+'-'+g[1]).filter(k=>NEW.has(k)).slice(0,4).map(k=>{const [a,b]=k.split('-').map(Number),g=R[R.length-1].find(g=>g[0]===a&&g[1]===b);return g&&g[2]!=null?`${sh(a)} ${['0-1','½-½','1-0'][g[2]]||'W.O.'} ${sh(b)}`:''}).filter(Boolean);$('news').hidden=!T.length;$('news').textContent=T.length?'Acabou agora: '+T.join(' · ')+(NEW.size>4?` e mais ${NEW.size-4}`:''):''}
     games();
     const l=R[R.length-1];$('lv').textContent=`Ao vivo. Atualizado às ${new Date().toLocaleTimeString('pt-BR')}.${done(l)?` ${ord(R.length)} encerrada.`:''}${note}`;
@@ -828,8 +847,8 @@ async function live(){
   liveBusy=false;if(liveOn)liveT=setTimeout(live,30000);
 }
 function wipeFrom(N){const k=N.findIndex(r=>r.some(g=>g[3]===2));if(k>=0){N.length=k+1;for(const g of N[k])if(g[3]===2){g[2]=null;g[3]=0}}}
-$('lb').onclick=()=>{liveOn=!liveOn;$('lb').textContent=liveOn?'Pausar':'Retomar';if(liveOn)live();else{clearTimeout(liveT);$('lv').textContent='Atualização pausada. Seus sorteios e marcações ficam como estão.'}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(liveOn)live();sfNext()}});
+$('lb').onclick=()=>{liveOn=!liveOn;$('lb').textContent=liveOn?'Pausar':'Retomar';if(liveOn)live();else{clearTimeout(liveT);maiaStop();$('lv').textContent='Atualização pausada. Seus sorteios e marcações ficam como estão.'}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(liveOn)live();sfNext()}else maiaStop()});
 live();
 }
 </script>
