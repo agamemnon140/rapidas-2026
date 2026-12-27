@@ -24,3 +24,7 @@ Inclui o [stockfish.js](https://github.com/nmrugg/stockfish.js) 17.1 (build lite
 ## Agenda
 
 Entre um dia e outro a página não consulta Lichess nem Maia. A leitura volta 5 minutos antes da 6ª rodada (27/12, 14h de Istambul) e da 10ª (28/12, 14h) e para quando a 13ª termina. Resultados oficiais gravados até a 9ª rodada; a 10ª aparece calculada até a oficial sair. Quando uma rodada fecha, a seguinte aparece calculada pelo algoritmo até a oficial sair.
+
+## Mundial de Blitz
+
+A pasta `blitz/` tem o simulador do Mundial de Blitz 2026 (29 e 30 de dezembro): 19 rodadas no sistema suíço e mata-mata com os quatro primeiros. Usa o mesmo motor de emparceiramento, com modelo próprio, ajustado em 9.399 partidas dos Mundiais de Blitz de 2021 a 2025.
