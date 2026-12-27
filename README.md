@@ -4,7 +4,7 @@ Simulador ao vivo do Mundial de Xadrez Rápido 2026 (Open), em Istambul.
 
 https://agamemnon140.github.io/rapidas-2026/
 
-- Lê a transmissão pública do Lichess a cada 30 segundos.
+- Lê a transmissão pública do Lichess, uma consulta por vez, a cada 30 segundos nas 30 primeiras mesas e a cada minuto nas demais. Se o Lichess limitar o acesso, espera e usa os resultados do Maia nas 100 primeiras mesas.
 - Emparceira as rodadas pelo sistema suíço FIDE (Dutch, C.04.3) e explica cada rodada, grupo por grupo, na aba Algoritmo.
 - Mostra a chance de cada partida em andamento. Nas 100 primeiras mesas ela vem do feed público do [Maia](https://www.maiachess.com/live/wrb-2026) (CSSLab, Universidade de Toronto). Nas demais, ou se o feed cair, vem do Stockfish no navegador, convertido com posição, relógio e rating (ajuste em 456 partidas das rodadas 1 a 4).
 - Força dos jogadores e taxa de empates ajustadas em 6.282 partidas dos Mundiais de Rápidas de 2021 a 2025.
@@ -22,4 +22,4 @@ Inclui o [stockfish.js](https://github.com/nmrugg/stockfish.js) 17.1 (build lite
 
 ## Agenda
 
-Entre um dia e outro a página não consulta Lichess nem Maia. A leitura volta 5 minutos antes da 6ª rodada (27/12, 14h de Istambul) e da 10ª (28/12, 14h) e para quando a 13ª termina. Resultados oficiais gravados até a 6ª rodada, com o emparceiramento oficial da 7ª.
+Entre um dia e outro a página não consulta Lichess nem Maia. A leitura volta 5 minutos antes da 6ª rodada (27/12, 14h de Istambul) e da 10ª (28/12, 14h) e para quando a 13ª termina. Resultados oficiais gravados até a 7ª rodada, com o emparceiramento oficial da 8ª. Quando uma rodada fecha, a seguinte aparece calculada pelo algoritmo até a oficial sair.
