@@ -75,7 +75,7 @@ main{padding-block:28px 48px}
 .r button[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:var(--on)}
 .r.sim button[aria-pressed=true]{background:none;border:2px dashed var(--red);color:var(--red)}
 .pb{grid-column:2/-1;display:flex;height:22px;font-size:13px;font-weight:600;line-height:22px;border-radius:3px;overflow:hidden}
-.pb span{padding-inline:6px;white-space:nowrap;overflow:hidden}.pb span:empty{padding:0}.pb span:nth-child(1){background:var(--fill);color:var(--on)}.pb span:nth-child(2){background:var(--drw);text-align:center}.pb span:nth-child(3){background:var(--blk);color:light-dark(#fff,#0f1430);text-align:right}
+.pb span{padding-inline:6px;white-space:nowrap;overflow:hidden}.pb span:empty{padding:0}.pb span:nth-child(1){background:var(--fill);color:var(--on)}.pb span:nth-child(2){background:var(--drw);text-align:center}.pb span:nth-child(3){background:light-dark(#141a3a,#04060f);color:#fff;text-align:right;box-shadow:inset 0 0 0 1.5px light-dark(#141a3a,#5a649f)}
 .seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.seg button[aria-pressed=true]{background:var(--fill);color:var(--on)}
 .news{background:var(--red);color:light-dark(#fff,#0f1430);padding:10px 14px;border-radius:6px;margin-bottom:14px;font-weight:600;max-width:none}
 .tag{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;font-weight:600}.tag i{font-style:normal;padding:1px 9px;border-radius:4px;background:var(--blk);color:light-dark(#fff,#0f1430)}.tag i.new{background:var(--red)}.tag i.sim{background:none;color:var(--red);border:1.5px dashed var(--red)}.tag .z{color:var(--red)}
@@ -122,7 +122,7 @@ th.l,td.l{text-align:left}td a{color:inherit;font-weight:600;text-decoration:non
 .pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(18px,3vw,40px);margin-top:26px}@media(max-width:860px){.pod{grid-template-columns:minmax(0,1fr)}}
 .pod h3{font-size:clamp(22px,2.6vw,28px);margin-top:2px}.pod .pl{font:700 17px Gabarito,sans-serif;color:var(--red)}
 .gm{display:grid;grid-template-columns:22px 14px minmax(0,1fr) 22px;gap:9px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.3}
-.gm:first-child{border:0}.gm s{width:13px;height:13px;border:1.5px solid light-dark(#141a3a,#8f99cc);border-radius:2px;text-decoration:none;background:#fff}.gm s.k{background:#0a0d1f}
+.gm:first-child{border:0}.gm s{width:13px;height:13px;border:1.5px solid light-dark(#141a3a,#8f99cc);border-radius:2px;text-decoration:none;background:#fff}.gm s.k{background:#000}
 .gm b{text-align:right}.gm.w b{color:var(--red)}.gm a{color:inherit;text-decoration:none;font-weight:600}.gm a:hover{text-decoration:underline}
 .pz summary{display:grid;grid-template-columns:44px minmax(0,1fr) auto 84px;gap:10px;align-items:center;list-style:none;font-weight:400;min-height:44px}.pz summary::-webkit-details-marker{display:none}
 .pz summary::before{content:attr(data-n);font-weight:700}.pz summary span:last-child{text-align:right;font-weight:600}.pz{padding-block:2px}.pz>div{max-width:560px;padding:4px 0 16px 44px}@media(max-width:600px){.pz>div{padding-left:0}}
@@ -149,12 +149,14 @@ th.l,td.l{text-align:left}td a{color:inherit;font-weight:600;text-decoration:non
 <style>
 .ag{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}.ag h3{margin-bottom:6px}.ag>p{max-width:68ch;margin-top:6px}
 .lig{display:grid;grid-template-columns:minmax(0,1fr) 13% minmax(0,1fr);margin-top:14px;max-width:760px}
-.lig .ch{height:48px;margin-bottom:6px;border:1.5px solid var(--line);border-radius:6px;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;line-height:1.25;overflow:hidden}
+.lig{--lh:58px}.lig .ch{height:calc(var(--lh) - 6px);margin:3px 0;position:relative;border:1.5px solid var(--line);border-radius:6px;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;line-height:1.25;overflow:hidden}
 .lig .ch a{color:inherit;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lig .ch a:hover{text-decoration:underline}
 .lig .ch small{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lig .ch.sai{border-style:dashed}.lig .ch.con small{color:var(--red);font-weight:600}
-.lig small s{display:inline-block;width:10px;height:10px;border:1.5px solid var(--ink);margin-right:6px;vertical-align:-1px}.lig small s.k{background:var(--ink)}
-.lig .cab{font-size:14px;color:var(--mut);padding-bottom:6px}.lig .ln{width:100%;display:block}
+.lig s{display:inline-block;flex:none;width:11px;height:11px;border:1.5px solid light-dark(#141a3a,#8f99cc);border-radius:2px;background:#fff;margin-right:5px;vertical-align:-1px}.lig s.k{background:#000}
+.lig .cab{font-size:14px;color:var(--mut);padding-bottom:6px}.lig .ln{width:100%;display:block;height:calc(var(--n)*var(--lh))}.lig .no{color:var(--mut);font-weight:400;font-size:14px;margin-right:6px}.lig .q{position:absolute;right:10px;bottom:7px;font-size:13px;white-space:nowrap}.lig .q s:last-of-type{margin-left:7px}
+@media(max-width:620px){.lig{--lh:76px}.lig .q{position:static}}
+@media(max-width:620px){.rk th{font-size:12px;padding:8px 3px}.rk td{padding:8px 3px;font-size:14px}.rk th:nth-child(1){font-size:0}}
 .pq{margin:12px 0 0;padding-left:20px;max-width:68ch}.pq li{margin-top:7px}
 </style>
 <section id="v-algoritmo" hidden>
@@ -184,7 +186,7 @@ th.l,td.l{text-align:left}td a{color:inherit;font-weight:600;text-decoration:non
 <section id="v-classificacao" hidden>
   <h2 id="ct"></h2><div id="champ"></div>
   <div class="bar"><input class="find" id="q2" type="search" placeholder="Buscar jogador" aria-label="Buscar na classificação"></div>
-  <table><thead><tr><th class="l">Pos.</th><th class="l">Jogador</th><th>Pontos</th><th>Buchholz corte 1</th></tr></thead><tbody id="rank"></tbody></table>
+  <p class="mut" style="max-width:68ch;margin-bottom:12px">Critérios de desempate, na ordem oficial: Buchholz corte 1 (soma dos pontos dos adversários, sem o pior), Buchholz total e rating médio dos adversários, sem o menor. Depois vem o confronto direto.</p><div style="overflow-x:auto"><table class="rk"><thead><tr><th class="l">Pos.</th><th class="l">Jogador</th><th>Pontos</th><th>Buchholz<br>corte 1</th><th>Buchholz<br>total</th><th>Rating<br>adv.</th></tr></thead><tbody id="rank"></tbody></table></div>
   <div class="bar"><button id="more2">Mostrar todos</button></div>
 </section>
 
@@ -200,7 +202,7 @@ th.l,td.l{text-align:left}td a{color:inherit;font-weight:600;text-decoration:non
   <label for="who" class="mut">Jogador</label><select id="who" class="find" style="display:block"></select>
   <div class="big" id="pn"></div>
   <div class="two"><div><h3 id="nx"></h3><p class="mut" style="margin-block:6px 12px" id="nxs"></p><div id="opp" style="--l:170px"></div></div><div><h3>Pontuação final</h3><p class="mut" style="margin-block:6px 12px">Frequência nas simulações</p><div id="fp"></div></div></div>
-  <h3 style="margin-top:30px">Partidas</h3><div id="camp" style="margin-top:8px"></div>
+  <h3 style="margin-top:30px">Partidas</h3><p class="mut num" id="cb" style="margin-top:6px"></p><div id="camp" style="margin-top:8px"></div>
 </section>
 
 <section id="v-modelo" hidden>
@@ -463,7 +465,7 @@ function makeEngine(rating, ROUNDS, M) {
       const pairs = mp.map(([a, b]) => mk(a, b, t.rz, true)).concat(hp.map(([a, b]) => mk(a, b, S2, false)));
       return { pts: t.rz.length ? s.p[t.rz[0]] : 0, mv: t.mv, rz: t.rz, S1, S2, up, down, left: t.left, pairs, ok: pairs.every(z => z.aw >= 0), dn: t.left.map(i => [i, FL(i, 1) === 1 || FL(i, 2) === 1 ? 1 : 0]) };
     });
-    return { P, G, pc: [...pc], ps: [...ps], fl: Array.from({ length: N }, (_, i) => [FL(i, 1), FL(i, 2)]) };
+    return { P, G, nw: Array.from({ length: N }, (_, i) => (s.nh[i] + s.cd[i]) / 2), nb: Array.from({ length: N }, (_, i) => (s.nh[i] - s.cd[i]) / 2), pc: [...pc], ps: [...ps], fl: Array.from({ length: N }, (_, i) => [FL(i, 1), FL(i, 2)]) };
   }
 
   // ---- modelo de resultados ----
@@ -494,10 +496,12 @@ function makeEngine(rating, ROUNDS, M) {
 
   // desempates: pontos, Buchholz corte 1, Buchholz, rating médio dos adversários corte 1
   function ranking(s) {
-    const k1 = new Int32Array(N), k2 = new Int32Array(N), k3 = new Int32Array(N), L = Array.from({ length: N }, (_, i) => i);
-    for (let i = 0; i < N; i++) { let t = 0, mn = 99, q = 0, mr = 9999; for (let r = 0; r < s.r; r++) { const o = s.opp[i * ROUNDS + r], real = o >= 0 && s.met[i * N + o], p = real ? s.p[o] : Math.min(s.p[i], o >= 0 ? s.p[o] : s.r); t += p; if (p < mn) mn = p; if (real) { q += rating[o]; if (rating[o] < mr) mr = rating[o]; } } k1[i] = t - (mn < 99 ? mn : 0); k2[i] = t; k3[i] = q - (mr < 9999 ? mr : 0); }
+    const k1 = new Int32Array(N), k2 = new Int32Array(N), k3 = new Int32Array(N), L = Array.from({ length: N }, (_, i) => i), ad = Int16Array.from(s.p);
+    // quem saiu ou faltou: as rodadas não jogadas depois da última partida contam como empate no Buchholz dos adversários
+    for (let i = 0; i < N; i++) for (let r = s.r - 1; r >= 0; r--) { const o = s.opp[i * ROUNDS + r]; if (o >= 0 && s.met[i * N + o] || s.fl[i * (ROUNDS + 1) + r] === 1) break; ad[i]++; }
+    for (let i = 0; i < N; i++) { let t = 0, mn = 99, q = 0, mr = 9999, n = 0; for (let r = 0; r < s.r; r++) { const o = s.opp[i * ROUNDS + r], real = o >= 0 && s.met[i * N + o], p = real ? ad[o] : Math.min(s.p[i], o >= 0 ? s.p[o] : s.r); t += p; if (p < mn) mn = p; if (real) { n++; q += rating[o]; if (rating[o] < mr) mr = rating[o]; } } k1[i] = t - (mn < 99 ? mn : 0); k2[i] = t; k3[i] = n > 1 ? Math.round((q - mr) / (n - 1)) : 0; }
     L.sort((a, b) => s.p[b] - s.p[a] || k1[b] - k1[a] || k2[b] - k2[a] || k3[b] - k3[a] || a - b);
-    return { L, k1, k2 };
+    return { L, k1, k2, k3 };
   }
   function playoff(T, f, log) { // T: empatados em 1º, na ordem de desempate; log recebe [a, b, vencedor, pontos de a em 2 jogos (x2) ou null]
     const win = (a, b) => { const w = rnd() < 1 / (1 + Math.pow(10, -(f[a] - f[b]) / 400)) ? a : b; if (log && T.length > 2) log.push([a, b, w, null]); return w; };
@@ -633,7 +637,7 @@ function ranking(){
   $('ct').textContent=n===NR?'Classificação final':'Classificação após a '+ord(n);
   $('champ').innerHTML=champ&&n===NR?`<div class="champ"><h3>${esc(nm(champ.c))} campeão</h3><p>${pt(s.p[champ.c])} pontos${champ.t>1?`, no play-off entre ${champ.t} jogadores`:', sem empate em primeiro'}.${sim?' Resultado de uma única simulação.':''}</p></div>`:sim?'<p class="mut" style="margin-top:8px">Inclui resultados sorteados.</p>':'';
   const V=L.map((i,p)=>[i,p+1]).filter(([i])=>hit(q,i)),cut=many[1]||q?999:25;
-  $('rank').innerHTML=V.slice(0,cut).map(([i,p])=>`<tr><td class="l">${p}</td><td class="l"><a href="#jogador" data-p="${i}">${fl(i)}${esc(nm(i))}</a><span class="mut">${RT[i]}</span></td><td><b>${pt(s.p[i])}</b></td><td>${dec(e.k1[i]/2)}</td></tr>`).join('');
+  $('rank').innerHTML=V.slice(0,cut).map(([i,p])=>`<tr><td class="l">${p}</td><td class="l"><a href="#jogador" data-p="${i}">${fl(i)}${esc(nm(i))}</a><span class="mut">${RT[i]}</span></td><td><b>${pt(s.p[i])}</b></td><td>${dec(e.k1[i]/2)}</td><td>${dec(e.k2[i]/2)}</td><td>${e.k3[i]||'–'}</td></tr>`).join('');
   $('more2').hidden=!!q; $('more2').textContent=many[1]?'Mostrar só os 25 primeiros':'Mostrar todos';
 }
 function chances(){
@@ -651,7 +655,9 @@ function player(){
   const has=o.o.length&&o.o[i]&&o.o[i].length; $('nx').textContent=has?'Adversário provável na '+ord(o.next+1):'Próximo adversário'; $('nxs').textContent=has?'Os oito mais frequentes nas simulações':'Sem rodada seguinte para emparceirar.';
   $('opp').innerHTML=has?o.o[i].map(([j,c])=>row(`<a href="#jogador" data-p="${j}" style="color:inherit;font-weight:600">${fl(j)}${esc(sh(j))}</a>`,c,o.o[i][0][1],pc(c,o.n))).join(''):'';
   const h=o.h[i].slice(1).map((v,k)=>[k+o.h[i][0],v]).filter(z=>z[1]/o.n>=.005),m=Math.max(...h.map(z=>z[1])); $('fp').innerHTML=h.map(([k,v])=>row(pt(k),v,m,pc(v,o.n),v===m?'hi':'')).join('');
-  $('camp').innerHTML=R.map((r,k)=>{const g=r.find(g=>g[0]===i||g[1]===i);if(!g)return '';const w=g[0]===i,j=w?g[1]:g[0],x=g[2],y=x==null?'a jogar':j<0?'bye, 1 ponto':x>2?(x===5||(x===3)!==w?'derrota por W.O.':'vitória por W.O.'):['derrota','empate','vitória'][w?x:2-x];return `<div class="g" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="mut num">${k+1}</span><div>${j<0?'Sem adversário':`<a href="#jogador" data-p="${j}">${fl(j)}${esc(nm(j))}</a><span class="mut">${RT[j]} · de ${w?'brancas':'pretas'}</span>`}</div><b>${y}${g[3]===2?' (sorteado)':''}</b></div>`}).join('');
+  const kf=R.findIndex(r=>!done(r)),nf=kf<0?R.length:kf,cs=E.load(R.slice(0,nf).map(X)).s,ce=E.ranking(cs),ps=ce.L.indexOf(i)+1;
+  $('cb').textContent=nf?`${ps}º após a ${ord(nf)}, com ${pt(cs.p[i])} ponto${cs.p[i]>2?'s':''}. Buchholz corte 1: ${dec(ce.k1[i]/2)}. Buchholz total: ${dec(ce.k2[i]/2)}. Rating médio dos adversários: ${ce.k3[i]||'–'}.`:'';
+  $('camp').innerHTML=R.map((r,k)=>{const g=r.find(g=>g[0]===i||g[1]===i);if(!g)return '';const w=g[0]===i,j=w?g[1]:g[0],x=g[2],y=x==null?'a jogar':j<0?'bye, 1 ponto':x>2?(x===5||(x===3)!==w?'derrota por W.O.':'vitória por W.O.'):['derrota','empate','vitória'][w?x:2-x];return `<div class="g" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="mut num">${k+1}</span><div>${j<0?'Sem adversário':`<a href="#jogador" data-p="${j}">${fl(j)}${esc(nm(j))}</a><span class="mut">${RT[j]} · de ${w?'brancas':'pretas'}${nf?` · tem <b>${pt(cs.p[j])} pt${cs.p[j]>2?'s':''}</b> (${ce.L.indexOf(j)+1}º)`:''}</span>`}</div><b>${y}${g[3]===2?' (sorteado)':''}</b></div>`}).join('');
 }
 function head(){
   const r=R[view],n=R.length,L=R[n-1],full=done(L),miss=r.filter(g=>g[2]==null).length;
@@ -695,8 +701,8 @@ function algo(){
   $('at').textContent=ord(k+1);$('ap').disabled=!k;$('an').disabled=k>=mx;
   let t;if(off){const o=new Map(off.map(g=>[g[0]+'-'+g[1],1])),op=off.filter(g=>g[1]>=0).length,ok=pub.filter(g=>o.has(g[0]+'-'+g[1])).length;t=ok===op?`O algoritmo dá os mesmos ${op} pares da rodada, com as cores.`:`O algoritmo dá ${ok} dos ${op} pares da rodada. Nos outros, a explicação abaixo não vale.`}
   else t='Rodada calculada agora pelo algoritmo, antes do emparceiramento oficial. Muda se alguém sair do torneio.';
-  $('as').textContent=t+(b?` ${nm(b[0])} fica de bye, com 1 ponto.`:'');
-  const seg=(i,o={})=>{const c=x.pc[i],f=x.ps[i],pref=!c?'sem preferência de cor':(f===3?'precisa de ':f===2?'quer ':'prefere ')+(c>0?'brancas':'pretas'),con=o.g!=null&&c&&(c>0)!==!!o.g;return `<div class="ch ${con?'con':''} ${o.sai?'sai':''}"><a href="#jogador" data-p="${i}">${fl(i)}${esc(sh(i))}</a><small>${c?`<s class="${c<0?'k':''}"></s>`:''}${o.sai?(o.sai===2?'sobra e desce':'desce'):con?'queria '+(c>0?'brancas':'pretas'):pref}</small></div>`};
+  $('as').textContent=t+(b?` ${nm(b[0])} fica de bye, com 1 ponto.`:'')+' O número antes do nome é a posição no ranking inicial, por rating. Os quadrados contam quantas vezes o jogador já teve brancas e pretas.';
+  const seg=(i,o={})=>{const c=x.pc[i],f=x.ps[i],pref=!c?'sem preferência de cor':(f===3?'precisa de ':f===2?'quer ':'prefere ')+(c>0?'brancas':'pretas'),con=o.g!=null&&c&&(c>0)!==!!o.g;return `<div class="ch ${con?'con':''} ${o.sai?'sai':''}"><a href="#jogador" data-p="${i}"><span class="no num">${i+1}</span>${fl(i)}${esc(sh(i))}</a><small>${o.sai?(o.sai===2?'sobra e desce':'desce'):con?'queria '+(c>0?'brancas':'pretas'):pref}</small><span class="q num" role="img" aria-label="Já jogou ${x.nw[i]} de brancas e ${x.nb[i]} de pretas"><s></s>${x.nw[i]}<s class="k"></s>${x.nb[i]}</span></div>`};
   const cor=i=>(x.pc[i]>0?'brancas':'pretas'),S=i=>esc(sh(i)),pl=(n,a,b)=>n+' '+(n===1?a:b);
   if(!x.G){$('ag').innerHTML='<p class="mut" style="margin-top:20px">Resultados atípicos demais: o emparceiramento foi aproximado e não há passo a passo.</p>';$('am').hidden=true;return}
   let cnt=0,cut=x.G.length;if(!agAll)for(let q=0;q<x.G.length;q++){cnt+=x.G[q].rz.length;if(cnt>=16){cut=q+1;break}}
@@ -714,8 +720,8 @@ function algo(){
       if(z.skip.length){const q=z.skip.slice(0,3).map(c=>wh(z.a,c)),r=z.skip.length-3;T.push(`<b>${S(z.a)}</b> não pega ${q.join(', nem ')}${r>0?`, nem outros ${r}`:''}. Fica com <b>${S(z.b)}</b>.`)}
       if(z.same){const w=z.aw?z.a:z.b,l=z.aw?z.b:z.a,win=x.pc[z.a]>0?w:l,los=win===z.a?z.b:z.a;T.push(`<b>${S(z.a)} x ${S(z.b)}</b>: os dois querem ${cor(z.a)}. ${S(win)} leva, ${z.why==='forca'?(x.ps[win]===3?(s.nh[win]>1&&s.h[win*NR+s.nh[win]-1]===s.h[win*NR+s.nh[win]-2]?'porque vem de duas seguidas de ':'porque já jogou bem mais vezes de ')+(x.pc[win]>0?'pretas':'brancas'):'porque a preferência dele é mais forte'):z.why==='saldo'?'porque o saldo de cores dele é maior':z.why==='hist'?'porque se invertem as cores da última rodada em que os dois diferiram':'porque os dois tiveram a mesma sequência de cores e ele é o mais bem ranqueado'}.`)}
     }
-    const LH=52+2,r1=m.length,r2=h.length,pos2=new Map(g.S2.map((i,q)=>[i,q])),rest=g.S2.filter(i=>lf.has(i)),gp=z=>z.aw<0?null:z.aw,
-      block=(L,Rr,ln,a,c)=>{const n=Math.max(L.length,Rr.length);return `<div><div class="cab">${a}</div>${L.join('')}</div><div><div class="cab">&nbsp;</div><svg class="ln" viewBox="0 0 100 ${n*LH}" height="${n*LH}" preserveAspectRatio="none" aria-hidden="true">${ln.map(([p,q,v])=>`<line x1="0" y1="${p*LH+24}" x2="100" y2="${q*LH+24}" stroke="${v?'var(--red)':'var(--mut)'}" stroke-width="2" ${v?'stroke-dasharray="6 4"':''} vector-effect="non-scaling-stroke"/>`).join('')}</svg></div><div><div class="cab">${c}</div>${Rr.join('')}</div>`};
+    const r1=m.length,r2=h.length,pos2=new Map(g.S2.map((i,q)=>[i,q])),rest=g.S2.filter(i=>lf.has(i)),gp=z=>z.aw<0?null:z.aw,
+      block=(L,Rr,ln,a,c)=>{const n=Math.max(L.length,Rr.length);return `<div><div class="cab">${a}</div>${L.join('')}</div><div><div class="cab">&nbsp;</div><svg class="ln" style="--n:${n}" viewBox="0 0 100 ${n}" preserveAspectRatio="none" aria-hidden="true">${ln.map(([p,q,v])=>`<line x1="0" y1="${p+.5}" x2="100" y2="${q+.5}" stroke="${v?'var(--red)':'var(--mut)'}" stroke-width="2" ${v?'stroke-dasharray="6 4"':''} vector-effect="non-scaling-stroke"/>`).join('')}</svg></div><div><div class="cab">${c}</div>${Rr.join('')}</div>`};
     let D1='';if(r1)D1+=`<div class="lig">${block(m.map(z=>seg(z.a,{g:gp(z)})),m.map(z=>seg(z.b,{g:gp(z)!=null?1-z.aw:null})),m.map((z,q)=>[q,q,z.same]),'Veio de cima','Adversário')}</div>`;
     if(r2){const by=new Map(h.map(z=>[z.b,z]));D1+=`<div class="lig">${block(h.map(z=>seg(z.a,{g:gp(z)})),g.S2.map(i=>by.has(i)?seg(i,{g:gp(by.get(i))!=null?1-by.get(i).aw:null}):seg(i,{sai:bye?1:2})),h.map((z,q)=>[q,pos2.get(z.b),z.same]),'Metade de cima','Metade de baixo')}</div>`}
     return `<div class="ag"><h3>${pt(g.pts)} ponto${g.pts>2?'s':''} <span class="mut" style="font-weight:400;font-size:16px">${pl(g.rz.length,'jogador','jogadores')}${g.mv.length?' e '+g.mv.length+' de cima':''}</span></h3><p>${H.join(' ')}</p>${g.ok?'':'<p class="mut">Parte deste grupo foi refeita depois, para fechar a rodada. A explicação pode não valer para todos os pares.</p>'}${D1}${T.length?`<ul class="pq">${T.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}</div>`}).join('');
