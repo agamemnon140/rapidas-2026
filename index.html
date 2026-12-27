@@ -149,13 +149,14 @@ th.l,td.l{text-align:left}td a{color:inherit;font-weight:600;text-decoration:non
 <style>
 .ag{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}.ag h3{margin-bottom:6px}.ag>p{max-width:68ch;margin-top:6px}
 .lig{display:grid;grid-template-columns:minmax(0,1fr) 13% minmax(0,1fr);margin-top:14px;max-width:760px}
-.lig{--lh:58px}.lig .ch{height:calc(var(--lh) - 6px);margin:3px 0;position:relative;border:1.5px solid var(--line);border-radius:6px;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;line-height:1.25;overflow:hidden}
+.lig{--lh:58px}.lig .ch{height:calc(var(--lh) - 6px);margin:0 0 6px;position:relative;border:1.5px solid var(--line);border-radius:6px;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;line-height:1.25;overflow:hidden}
 .lig .ch a{color:inherit;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lig .ch a:hover{text-decoration:underline}
 .lig .ch small{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lig .ch.sai{border-style:dashed}.lig .ch.con small{color:var(--red);font-weight:600}
 .lig s{display:inline-block;flex:none;width:11px;height:11px;border:1.5px solid light-dark(#141a3a,#8f99cc);border-radius:2px;background:#fff;margin-right:5px;vertical-align:-1px}.lig s.k{background:#000}
-.lig .cab{font-size:14px;color:var(--mut);padding-bottom:6px}.lig .ln{width:100%;display:block;height:calc(var(--n)*var(--lh))}.lig .no{color:var(--mut);font-weight:400;font-size:14px;margin-right:6px}.lig .q{position:absolute;right:10px;bottom:7px;font-size:13px;white-space:nowrap}.lig .q s:last-of-type{margin-left:7px}
-@media(max-width:620px){.lig{--lh:76px}.lig .q{position:static}}
+.lig .cab{font-size:14px;color:var(--mut);padding-bottom:6px}.lig .ln{width:100%;display:block;height:calc(var(--n)*var(--lh))}.lig .no{color:var(--mut);font-weight:400;font-size:14px;margin-right:6px}.lig .q{position:absolute;right:10px;bottom:7px;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:2px}.lig .q s{width:9px;height:9px;margin:0;border-width:1px;vertical-align:0}.lig .q b{font-weight:600;margin-left:5px}
+@media(max-width:620px){.lig{--lh:76px}.lig .q{position:static}.lig .q s{width:8px;height:8px;gap:1px}}
+.ex{margin-top:16px;max-width:68ch}.ex h4{margin:14px 0 0;font-size:15px}.ex .pq{margin-top:2px}
 @media(max-width:620px){.rk th{font-size:12px;padding:8px 3px}.rk td{padding:8px 3px;font-size:14px}.rk th:nth-child(1){font-size:0}}
 .pq{margin:12px 0 0;padding-left:20px;max-width:68ch}.pq li{margin-top:7px}
 </style>
@@ -164,7 +165,7 @@ th.l,td.l{text-align:left}td a{color:inherit;font-weight:600;text-decoration:non
   <p class="mut" id="as" role="status" style="margin-top:8px"></p>
   <div id="ag"></div>
   <div class="bar"><button id="am">Mostrar todos os grupos</button></div>
-  <details style="margin-top:22px"><summary style="cursor:pointer;font-weight:600">As regras, em ordem</summary><ol class="pq"><li>Quem tem a mesma pontuação forma um grupo. O algoritmo começa pelo grupo de cima.</li><li>Quem sobra num grupo desce para o seguinte e escolhe adversário primeiro.</li><li>O resto do grupo fica em ordem de ranking inicial e se divide ao meio: o primeiro da metade de cima pega o primeiro da de baixo, e assim por diante.</li><li>Se o par não serve, tenta o próximo da lista. Repetir adversário é proibido. Dar a mesma cor três vezes seguidas também, salvo entre líderes na última rodada.</li><li>Entre as opções que restam, vence a que contraria menos preferências de cor e depois a que evita que alguém desça ou suba de grupo de novo.</li><li>Nas cores, ganha a preferência mais forte. Se forem iguais, invertem-se as cores da última rodada em que os dois diferiram; se nunca diferiram, vale a do mais bem ranqueado.</li></ol></details>
+  <details style="margin-top:22px"><summary style="cursor:pointer;font-weight:600">As regras, em ordem</summary><ol class="pq"><li>Quem tem a mesma pontuação forma um grupo. O algoritmo começa pelo grupo de cima.</li><li>Quem sobra num grupo desce para o seguinte e escolhe adversário primeiro.</li><li>O resto do grupo fica em ordem de ranking inicial e se divide ao meio: o primeiro da metade de cima pega o primeiro da de baixo, e assim por diante.</li><li>Se o par não serve, tenta o próximo da lista. Repetir adversário é proibido. Dar a mesma cor três vezes seguidas também, salvo entre líderes na última rodada.</li><li>Entre as opções que restam, vence a que contraria menos preferências de cor e depois a que evita que alguém desça ou suba de grupo de novo.</li><li>A força da preferência tem três níveis. <b>Precisa</b>: teve a mesma cor nas duas últimas ou tem duas a mais de uma cor. <b>Quer</b>: tem uma a mais. <b>Prefere</b>: está empatado e quer a cor oposta à última.</li><li>Nas cores, ganha a preferência mais forte. Se forem iguais, invertem-se as cores da última rodada em que os dois diferiram; se nunca diferiram, vale a do mais bem ranqueado.</li></ol></details>
 </section>
 
 <section id="v-torneio" hidden>
@@ -454,18 +455,24 @@ function makeEngine(rating, ROUNDS, M) {
       if (!pc[a] && !pc[b]) return 'ini'; if (pc[a] !== pc[b]) return 'ok'; if (ps[a] !== ps[b]) return 'forca';
       if (ps[a] === 3 && Math.abs(s.cd[a]) !== Math.abs(s.cd[b])) return 'saldo';
       for (let k = 1; k <= Math.min(s.nh[a], s.nh[b]); k++) if (s.h[a * ROUNDS + s.nh[a] - k] !== s.h[b * ROUNDS + s.nh[b] - k]) return 'hist'; return 'rank'; };
+    // rodada (0..) da última partida em que os dois tiveram cores diferentes, quando é a mesma para ambos
+    const played = i => { const o = []; for (let r = 0; r < s.r; r++) { const z = s.opp[i * ROUNDS + r]; if (z >= 0 && s.met[i * N + z]) o.push(r); } return o; };
+    const dif = (a, b) => { const x = played(a), y = played(b); for (let k = 1; k <= Math.min(s.nh[a], s.nh[b]); k++) if (s.h[a * ROUNDS + s.nh[a] - k] !== s.h[b * ROUNDS + s.nh[b] - k]) return x[x.length - k] === y[y.length - k] ? x[x.length - k] : -k; return null; };
     const G = T.map(t => {
       const mp = t.pairs.slice(0, t.m), hp = t.pairs.slice(t.m), used = new Set(mp.map(z => z[1])), L = t.rz.filter(i => !used.has(i)), S1 = hp.map(z => z[0]), in1 = new Set(S1), S2 = L.filter(i => !in1.has(i)), taken = new Set();
       const orig = L.slice(0, hp.length), up = S1.filter(i => !orig.includes(i)), down = orig.filter(i => !in1.has(i));
       const mk = (a, b, C, mdp) => {
         const skip = []; for (const c of C) { if (c === b) break; if (taken.has(c)) continue;
-          skip.push([c, s.met[a * N + c] ? 'met' : !can(a, c) ? 'abs' : same(a, c) && !same(a, b) ? 'cor' : mdp && (FL(c, 1) === -1 || FL(c, 2) === -1) ? 'up' : same(a, c) ? 'cor' : 'resto']); }
+          skip.push([c, s.met[a * N + c] ? 'met' : !can(a, c) ? 'abs' : same(a, c) && !same(a, b) ? 'cor' : mdp && (FL(c, 1) === -1 || FL(c, 2) === -1) ? 'up' : same(a, c) ? 'cor' : t.left.includes(c) && (FL(b, 1) === 1 || FL(b, 2) === 1) ? 'prot' : 'resto']); }
         taken.add(b); const f = fin.get(a), hi = s.p[a] > s.p[b] || s.p[a] === s.p[b] && a < b ? [a, b] : [b, a];
-        return { a, b, skip, aw: f && f[0] === b ? f[1] : -1, same: same(a, b), why: why(hi[0], hi[1]), mdp }; };
+        return { a, b, skip, aw: f && f[0] === b ? f[1] : -1, same: same(a, b), why: why(hi[0], hi[1]), dif: dif(a, b), mdp }; };
       const pairs = mp.map(([a, b]) => mk(a, b, t.rz, true)).concat(hp.map(([a, b]) => mk(a, b, S2, false)));
-      return { pts: t.rz.length ? s.p[t.rz[0]] : 0, mv: t.mv, rz: t.rz, S1, S2, up, down, left: t.left, pairs, ok: pairs.every(z => z.aw >= 0), dn: t.left.map(i => [i, FL(i, 1) === 1 || FL(i, 2) === 1 ? 1 : 0]) };
+      // por que desce este e não quem está abaixo dele no grupo
+      const dw = []; if (t.left.length === 1 && t.rz.length > 1 && t.rz.includes(t.left[0])) { const f = t.left[0], all = t.mdp.concat(t.rz), cost = i => low(all.filter(z => z !== i)), c0 = cost(f);
+        for (const i of t.rz.slice(t.rz.indexOf(f) + 1).reverse()) { const p = pairs.find(z => z.b === i || z.a === i), r = FL(i, 1) === 1 ? 1 : FL(i, 2) === 1 ? 2 : 0; dw.push([i, cost(i) > c0 ? 'cor' : r ? 'desceu' : 'par', r ? s.r - r + 1 : p.a === i ? p.b : p.a, p.a === i ? 0 : 1]); } }
+      return { dw, pts: t.rz.length ? s.p[t.rz[0]] : 0, mv: t.mv, rz: t.rz, S1, S2, up, down, left: t.left, pairs, ok: pairs.every(z => z.aw >= 0), dn: t.left.map(i => [i, FL(i, 1) === 1 || FL(i, 2) === 1 ? 1 : 0]) };
     });
-    return { P, G, nw: Array.from({ length: N }, (_, i) => (s.nh[i] + s.cd[i]) / 2), nb: Array.from({ length: N }, (_, i) => (s.nh[i] - s.cd[i]) / 2), pc: [...pc], ps: [...ps], fl: Array.from({ length: N }, (_, i) => [FL(i, 1), FL(i, 2)]) };
+    return { P, G, seq: Array.from({ length: N }, (_, i) => [...s.h.slice(i * ROUNDS, i * ROUNDS + s.nh[i])]), nw: Array.from({ length: N }, (_, i) => (s.nh[i] + s.cd[i]) / 2), nb: Array.from({ length: N }, (_, i) => (s.nh[i] - s.cd[i]) / 2), pc: [...pc], ps: [...ps], fl: Array.from({ length: N }, (_, i) => [FL(i, 1), FL(i, 2)]) };
   }
 
   // ---- modelo de resultados ----
@@ -701,8 +708,8 @@ function algo(){
   $('at').textContent=ord(k+1);$('ap').disabled=!k;$('an').disabled=k>=mx;
   let t;if(off){const o=new Map(off.map(g=>[g[0]+'-'+g[1],1])),op=off.filter(g=>g[1]>=0).length,ok=pub.filter(g=>o.has(g[0]+'-'+g[1])).length;t=ok===op?`O algoritmo dá os mesmos ${op} pares da rodada, com as cores.`:`O algoritmo dá ${ok} dos ${op} pares da rodada. Nos outros, a explicação abaixo não vale.`}
   else t='Rodada calculada agora pelo algoritmo, antes do emparceiramento oficial. Muda se alguém sair do torneio.';
-  $('as').textContent=t+(b?` ${nm(b[0])} fica de bye, com 1 ponto.`:'')+' O número antes do nome é a posição no ranking inicial, por rating. Os quadrados contam quantas vezes o jogador já teve brancas e pretas.';
-  const seg=(i,o={})=>{const c=x.pc[i],f=x.ps[i],pref=!c?'sem preferência de cor':(f===3?'precisa de ':f===2?'quer ':'prefere ')+(c>0?'brancas':'pretas'),con=o.g!=null&&c&&(c>0)!==!!o.g;return `<div class="ch ${con?'con':''} ${o.sai?'sai':''}"><a href="#jogador" data-p="${i}"><span class="no num">${i+1}</span>${fl(i)}${esc(sh(i))}</a><small>${o.sai?(o.sai===2?'sobra e desce':'desce'):con?'queria '+(c>0?'brancas':'pretas'):pref}</small><span class="q num" role="img" aria-label="Já jogou ${x.nw[i]} de brancas e ${x.nb[i]} de pretas"><s></s>${x.nw[i]}<s class="k"></s>${x.nb[i]}</span></div>`};
+  $('as').textContent=t+(b?` ${nm(b[0])} fica de bye, com 1 ponto.`:'')+' O número antes do nome é a posição no ranking inicial. Os quadrados são as cores de cada rodada, da 1ª até a última, com o total de brancas e pretas ao lado.';
+  const seg=(i,o={})=>{const c=x.pc[i],f=x.ps[i],pref=!c?'sem preferência de cor':(f===3?'precisa de ':f===2?'quer ':'prefere ')+(c>0?'brancas':'pretas'),con=o.g!=null&&c&&(c>0)!==!!o.g;return `<div class="ch ${con?'con':''} ${o.sai?'sai':''}"><a href="#jogador" data-p="${i}"><span class="no num">${i+1}</span>${fl(i)}${esc(sh(i))}</a><small>${o.sai?(o.sai===2?'sobra e desce':'desce'):con?'queria '+(c>0?'brancas':'pretas'):pref}</small><span class="q num" role="img" aria-label="Cores até aqui: ${x.seq[i].map(v=>v>0?'brancas':'pretas').join(', ')||'nenhuma'}. Total: ${x.nw[i]} de brancas e ${x.nb[i]} de pretas">${x.seq[i].map(v=>`<s class="${v<0?'k':''}"></s>`).join('')}<b>${x.nw[i]}-${x.nb[i]}</b></span></div>`};
   const cor=i=>(x.pc[i]>0?'brancas':'pretas'),S=i=>esc(sh(i)),pl=(n,a,b)=>n+' '+(n===1?a:b);
   if(!x.G){$('ag').innerHTML='<p class="mut" style="margin-top:20px">Resultados atípicos demais: o emparceiramento foi aproximado e não há passo a passo.</p>';$('am').hidden=true;return}
   let cnt=0,cut=x.G.length;if(!agAll)for(let q=0;q<x.G.length;q++){cnt+=x.G[q].rz.length;if(cnt>=16){cut=q+1;break}}
@@ -713,18 +720,30 @@ function algo(){
     if(!g.pairs.length)H.push(g.rz.length===1?`${S(g.rz[0])} está sozinho e ${para}.`:'Ninguém deste grupo pode se enfrentar.');
     else{if(h.length)H.push(m.length?`Os outros se dividem em duas metades, por ranking inicial.`:'O grupo se divide em duas metades, por ranking inicial.');
       if(g.left.length)H.push(`${lst(g.left.map(S))} ${g.left.length>1?'sobram e descem para o grupo seguinte':'sobra e '+para}.`)}
-    const nc=g.pairs.filter(z=>z.same).length;if(nc)H.push(`Não dá para agradar a todos nas cores: ${pl(nc,'par contraria','pares contrariam')} uma preferência.`);
+    const nc=g.pairs.filter(z=>z.same).length,al=m.map(z=>z.a).concat(g.rz),wn=al.filter(i=>x.pc[i]>0).length,bn=al.filter(i=>x.pc[i]<0).length;if(g.pairs.length&&k)H.push(`${wn} ${wn===1?'quer':'querem'} brancas e ${bn} ${bn===1?'quer':'querem'} pretas${nc?`, então ${nc===1?'um par terá':nc+' pares terão'} dois jogadores querendo a mesma cor (linha tracejada)`:', e dá para atender a todos'}.`);
+    const Dn=[],Sk=T,Co=[];
+    if(g.dw.length){const by=c=>g.dw.filter(z=>z[1]===c),A=by('cor'),B2=by('desceu'),C2=by('par'),f=g.left[0],o=[];
+      if(A.length)o.push(`${lst(A.map(z=>S(z[0])))} ${A.length>1?'querem':'quer'} ${cor(A[0][0])}, a cor em falta no grupo: tirar ${A.length>1?'um deles':'esse jogador'} criaria mais um par contrariado.`);
+      for(const z of B2)o.push(`${S(z[0])} já desceu na ${ord(z[2])} e está protegido.`);
+      for(const z of C2)o.push(z[3]?`${S(z[0])} foi escolhido antes, por ${S(z[2])}.`:`${S(z[0])} já tinha par, com ${S(z[2])}.`);
+      Dn.push(`O número de jogadores é ímpar, então um desce para o grupo seguinte. A princípio seria o último do grupo, ${S(g.rz[g.rz.length-1])}. A vez chega a <b>${S(f)}</b> porque, abaixo dele:`,...o)}
+    else if(g.left.length===1&&g.rz.length>1&&g.rz[g.rz.length-1]===g.left[0])Dn.push(`O número de jogadores é ímpar, então desce o último do grupo, <b>${S(g.left[0])}</b>.`);
     if(g.up.length)T.push(`Dentro das metades não havia solução, então ${lst(g.up.map(S))} ${g.up.length>1?'trocaram':'trocou'} de lugar com ${lst(g.down.map(S))}.`);
-    const wh=(a,[c,w])=>`${S(c)} (${w==='met'?'já se enfrentaram':w==='abs'?'os dois precisam de '+cor(a):w==='cor'?'os dois querem '+cor(a):w==='up'?'já enfrentou alguém de um grupo acima há pouco':'pioraria o resto do grupo'})`;
+    const wh=(a,[c,w])=>`${S(c)} (${w==='met'?'já se enfrentaram':w==='abs'?'os dois precisam de '+cor(a):w==='cor'?'os dois querem '+cor(a):w==='up'?'já enfrentou alguém de um grupo acima há pouco':w==='prot'?'esse par faria descer alguém que já desceu há pouco':'esse par pioraria o resto do grupo'})`;
     for(const z of g.pairs){
       if(z.skip.length){const q=z.skip.slice(0,3).map(c=>wh(z.a,c)),r=z.skip.length-3;T.push(`<b>${S(z.a)}</b> não pega ${q.join(', nem ')}${r>0?`, nem outros ${r}`:''}. Fica com <b>${S(z.b)}</b>.`)}
-      if(z.same){const w=z.aw?z.a:z.b,l=z.aw?z.b:z.a,win=x.pc[z.a]>0?w:l,los=win===z.a?z.b:z.a;T.push(`<b>${S(z.a)} x ${S(z.b)}</b>: os dois querem ${cor(z.a)}. ${S(win)} leva, ${z.why==='forca'?(x.ps[win]===3?(s.nh[win]>1&&s.h[win*NR+s.nh[win]-1]===s.h[win*NR+s.nh[win]-2]?'porque vem de duas seguidas de ':'porque já jogou bem mais vezes de ')+(x.pc[win]>0?'pretas':'brancas'):'porque a preferência dele é mais forte'):z.why==='saldo'?'porque o saldo de cores dele é maior':z.why==='hist'?'porque se invertem as cores da última rodada em que os dois diferiram':'porque os dois tiveram a mesma sequência de cores e ele é o mais bem ranqueado'}.`)}
+      if(z.same){const w=z.aw?z.a:z.b,l=z.aw?z.b:z.a,win=x.pc[z.a]>0?w:l,los=win===z.a?z.b:z.a,c=cor(z.a),op=c==='pretas'?'brancas':'pretas',tot=i=>`${x.nw[i]}-${x.nb[i]}`,q=x.seq[win],two=q.length>1&&q[q.length-1]===q[q.length-2],best=win<los?1:0;
+        const W0=z.why==='forca'?(x.ps[win]===3?(two?`${S(win)} vem de duas seguidas de ${op}, e a terceira é proibida`:`${S(win)} jogou bem mais vezes de ${op} (${tot(win)})`):`${S(win)} jogou mais vezes de ${op} (${tot(win)}) e ${S(los)} está empatado (${tot(los)})`)
+          :z.why==='saldo'?`${S(win)} tem a diferença maior entre as cores (${tot(win)} contra ${tot(los)})`
+          :z.why==='hist'?`a preferência dos dois tem a mesma força. Vale a última rodada em que tiveram cores diferentes${z.dif>=0?`, a ${z.dif+1}ª`:''}: ${S(win)} foi de ${op} e ${S(los)} de ${c}. Agora inverte`
+          :`os dois tiveram exatamente as mesmas cores em todas as rodadas. ${S(win)} é o mais bem ranqueado`;
+        Co.push(`<b>${S(z.a)} x ${S(z.b)}</b>: os dois querem ${c}. <b>${S(win)}</b> joga de ${c}, porque ${W0}.`.replace(`porque ${S(win)} vem`,'porque vem'))}
     }
     const r1=m.length,r2=h.length,pos2=new Map(g.S2.map((i,q)=>[i,q])),rest=g.S2.filter(i=>lf.has(i)),gp=z=>z.aw<0?null:z.aw,
-      block=(L,Rr,ln,a,c)=>{const n=Math.max(L.length,Rr.length);return `<div><div class="cab">${a}</div>${L.join('')}</div><div><div class="cab">&nbsp;</div><svg class="ln" style="--n:${n}" viewBox="0 0 100 ${n}" preserveAspectRatio="none" aria-hidden="true">${ln.map(([p,q,v])=>`<line x1="0" y1="${p+.5}" x2="100" y2="${q+.5}" stroke="${v?'var(--red)':'var(--mut)'}" stroke-width="2" ${v?'stroke-dasharray="6 4"':''} vector-effect="non-scaling-stroke"/>`).join('')}</svg></div><div><div class="cab">${c}</div>${Rr.join('')}</div>`};
+      block=(L,Rr,ln,a,c)=>{const n=Math.max(L.length,Rr.length);return `<div><div class="cab">${a}</div>${L.join('')}</div><div><div class="cab">&nbsp;</div><svg class="ln" style="--n:${n}" viewBox="0 0 100 ${n}" preserveAspectRatio="none" aria-hidden="true">${ln.map(([p,q,v])=>`<line x1="0" y1="${p+.45}" x2="100" y2="${q+.45}" stroke="${v?'var(--red)':'var(--mut)'}" stroke-width="2" ${v?'stroke-dasharray="6 4"':''} vector-effect="non-scaling-stroke"/>`).join('')}</svg></div><div><div class="cab">${c}</div>${Rr.join('')}</div>`};
     let D1='';if(r1)D1+=`<div class="lig">${block(m.map(z=>seg(z.a,{g:gp(z)})),m.map(z=>seg(z.b,{g:gp(z)!=null?1-z.aw:null})),m.map((z,q)=>[q,q,z.same]),'Veio de cima','Adversário')}</div>`;
     if(r2){const by=new Map(h.map(z=>[z.b,z]));D1+=`<div class="lig">${block(h.map(z=>seg(z.a,{g:gp(z)})),g.S2.map(i=>by.has(i)?seg(i,{g:gp(by.get(i))!=null?1-by.get(i).aw:null}):seg(i,{sai:bye?1:2})),h.map((z,q)=>[q,pos2.get(z.b),z.same]),'Metade de cima','Metade de baixo')}</div>`}
-    return `<div class="ag"><h3>${pt(g.pts)} ponto${g.pts>2?'s':''} <span class="mut" style="font-weight:400;font-size:16px">${pl(g.rz.length,'jogador','jogadores')}${g.mv.length?' e '+g.mv.length+' de cima':''}</span></h3><p>${H.join(' ')}</p>${g.ok?'':'<p class="mut">Parte deste grupo foi refeita depois, para fechar a rodada. A explicação pode não valer para todos os pares.</p>'}${D1}${T.length?`<ul class="pq">${T.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}</div>`}).join('');
+    return `<div class="ag"><h3>${pt(g.pts)} ponto${g.pts>2?'s':''} <span class="mut" style="font-weight:400;font-size:16px">${pl(g.rz.length,'jogador','jogadores')}${g.mv.length?' e '+g.mv.length+' de cima':''}</span></h3><p>${H.join(' ')}</p>${g.ok?'':'<p class="mut">Parte deste grupo foi refeita depois, para fechar a rodada. A explicação pode não valer para todos os pares.</p>'}${D1}${Dn.length||Sk.length||Co.length?`<div class="ex">${[['Quem desce',Dn],['Quem não ficou com o primeiro da lista',Sk],['Quem leva a cor disputada',Co]].filter(z=>z[1].length).map(([h4,L])=>h4==='Quem desce'?`<h4>${h4}</h4><p style="margin:4px 0 0">${L[0]}</p>${L.length>1?`<ul class="pq">${L.slice(1).map(t=>`<li>${t}</li>`).join('')}</ul>`:''}`:`<h4>${h4}</h4><ul class="pq">${L.map(t=>`<li>${t}</li>`).join('')}</ul>`).join('')}</div>`:''}</div>`}).join('');
   $('am').hidden=x.G.length<=cut&&!agAll;$('am').textContent=agAll?'Mostrar só os primeiros':'Mostrar todos os grupos';
 }
 $('ap').onclick=()=>{const n=R.length,mx=done(R[n-1])&&n<NR?n:n-1;ax=Math.max(0,(ax<0?mx:Math.min(ax,mx))-1);algo()};
