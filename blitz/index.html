@@ -946,17 +946,19 @@ const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c
 const hk=I=>hash(JSON.stringify(I)), HC=new Map(), F0=fresh().map(X);
 try{for(const [k,v] of JSON.parse(localStorage.getItem(KEY+'-ev'))||[])if(v&&v.n>0&&v.t.length===E.N&&v.p.length===E.N)HC.set(k,v)}catch{}
 PRE.forEach((h,k)=>HC.set(hk(F0.slice(0,k)),h)); if(!F0.some(r=>r.some(g=>g[2]!=null&&g[1]>=0)&&r.some(g=>g[2]==null))){const k=F0.filter(r=>r.every(g=>g[2]!=null)).length;if(k||!PRE.length)HC.set(hk(F0.slice(0,k)),{n:BASE.n,t:BASE.t,p:BASE.p,g:BASE.g})}
-const keep=(I,o)=>{const k=hk(I),v=HC.get(k);if(v&&v.g&&v.n>=o.n)return;HC.set(k,{n:o.n,t:o.t,p:o.p,g:o.g});try{localStorage.setItem(KEY+'-ev',JSON.stringify([...HC].slice(-24)))}catch{}};
+const keep=(I,o)=>{const k=hk(I),v=HC.get(k);if(v&&v.n>=o.n){if(!v.g)v.g=o.g;return}HC.set(k,{n:o.n,t:o.t,p:o.p,g:o.g});try{localStorage.setItem(KEY+'-ev',JSON.stringify([...HC].slice(-24)))}catch{}};
 const status=()=>{const I=real(),l=I[I.length-1],K=done(l)?I.length:I.length-1;return {I,K,part:!done(l)&&(LP.size>0||l.some(g=>g[2]!=null&&g[1]>=0))||koReal().length>0}};
 let metr='t',hl=-1,pts=[],plot=[];
 function evo(){
   const {I,K,part}=status(),q=fold($('q4').value.trim());pts=[];
   for(let k=0;k<=K;k++)pts.push({k,l:k?k+'ª':'Início',o:HC.get(hk(I.slice(0,k)))});
-  if(part)pts.push({k:K+.5,l:'Agora',o:mcKey===kOf(I)?mc:null});
+  if(koSw()&&koS){const T=koRounds(),Z=[];let c=0;for(const S of T){const D=S.G.every(z=>z[2].g&&z[2].g[2]!=null&&z[2].g[4]!==2);if(!D)break;Z.push(...S.G.map(z=>z[2].g));c++;const q=koP(Z.map(g=>[...g.slice(0,4),0,null]),0);pts.push({k:K+c,l:(S.f?'F':'S')+(S.q+1),ko:kname(S).toLowerCase(),o:{n:1,t:RT.map((_,i)=>q.t.get(i)||0),p:BASE.p.map(v=>v/BASE.n)}})}
+    if(!champ&&LP.size)pts.push({k:K+c+.5,l:'Agora',o:mc})}
+  else if(part)pts.push({k:K+.5,l:'Agora',o:mcKey===kOf(I)?mc:null});
   const G=pts.filter(z=>z.o),A=G[0].o,Z=G[G.length-1].o,v=(o,i)=>o[metr][i]/o.n,top=(o,n)=>RT.map((_,i)=>i).sort((a,b)=>v(o,b)-v(o,a)||a-b).slice(0,n),ord2=top(Z,E.N),h=hl<0?ord2[0]:hl;
   $('hl').value=h; plot=[...new Set([...top(Z,5),...top(A,5),h])];
   const wait=pts.length-G.length; $('hs').textContent=wait?'Calculando as previsões que faltam.':'Cada ponto usa só o que se sabia até ali. A previsão da rodada seguinte entra quando a rodada estiver completa.';
-  const lab=z=>z.k?z.l==='Agora'?'Agora':'Após a '+z.l:'Antes';
+  const lab=z=>z.k?z.l==='Agora'?'Agora':z.ko?z.ko[0].toUpperCase()+z.ko.slice(1):'Após a '+z.l:'Antes';
   $('hh').innerHTML=`<tr><th class="l name">Jogador</th>${pts.map(z=>`<th>${lab(z)}</th>`).join('')}<th>Variação</th></tr>`;
   const cut=many[3]||q?999:20; $('hb').innerHTML=ord2.filter(i=>hit(q,i)).slice(0,cut).map(i=>{const d=100*(v(Z,i)-v(A,i));return `<tr><td class="l name" ${cut>20?'style="position:static"':''}><a href="#jogador" data-p="${i}">${fl(i)}${esc(nm(i))}</a></td>${pts.map(z=>`<td>${z.o?pc(z.o[metr][i],z.o.n):'…'}</td>`).join('')}<td><b>${Math.abs(d)<.05?'0,0':(d>0?'+':'−')+dec(Math.abs(d))}</b></td></tr>`}).join('');
   $('more4').hidden=!!q;$('more4').textContent=many[3]?'Mostrar só os 20 primeiros':'Mostrar todos'; draw();
@@ -974,7 +976,7 @@ function draw(){
   s.innerHTML=o+`<line id="cx" y1="${T}" y2="${H-B}" stroke="var(--mut)" hidden/>`; geo={x,v,W};
 }
 $('hist').onpointermove=$('hist').onpointerdown=e=>{if(!geo)return;const G=pts.filter(z=>z.o),px=e.clientX-$('hist').getBoundingClientRect().left,z=G.reduce((a,b)=>Math.abs(geo.x(b)-px)<Math.abs(geo.x(a)-px)?b:a),X0=geo.x(z),t=$('tip'),c=$('cx');
-  c.setAttribute('x1',X0);c.setAttribute('x2',X0);c.removeAttribute('hidden');t.hidden=false;t.innerHTML=`<b>${z.k?z.l==='Agora'?'Agora':'Após a '+z.l+' rodada':'Antes do torneio'}</b>`+[...plot].sort((a,b)=>geo.v(z.o,b)-geo.v(z.o,a)).map(i=>`<div><span>${esc(sh(i))}</span><b class="num">${pc(z.o[metr][i],z.o.n)}</b></div>`).join('');
+  c.setAttribute('x1',X0);c.setAttribute('x2',X0);c.removeAttribute('hidden');t.hidden=false;t.innerHTML=`<b>${z.k?z.l==='Agora'?'Agora':z.ko?'Após '+z.ko:'Após a '+z.l+' rodada':'Antes do torneio'}</b>`+[...plot].sort((a,b)=>geo.v(z.o,b)-geo.v(z.o,a)).map(i=>`<div><span>${esc(sh(i))}</span><b class="num">${pc(z.o[metr][i],z.o.n)}</b></div>`).join('');
   const w=t.offsetWidth;t.style.left=(X0+14+w>geo.W?Math.max(0,X0-14-w):X0+14)+'px'};
 $('hist').onpointerleave=()=>{$('tip').hidden=true;$('cx')?.setAttribute('hidden','')};
 const histRO=new ResizeObserver(draw);histRO.observe($('hist'));
