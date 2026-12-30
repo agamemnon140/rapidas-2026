@@ -1138,7 +1138,7 @@ async function liveRound(k){
 // a cor da 1ª rodada vem de sorteio: quando sai a lista oficial, o motor passa a usar a mesma
 function setIni(r){const g=r.find(g=>g[0]===0||g[1]===0);if(!g)return;const v=g[0]===0?1:-1;if(v!==CFG.ini){CFG.ini=v;axKey=''}}
 // semifinais e final: lê só as partidas que ainda podem existir
-const KC=new Map(),KTOUR='PVuyLaQd';let kES=null,kR='',kOK=0,kW=false;
+const KTOUR='PVuyLaQd';let kES=null,kR='',kOK=0,kW=false;
 const kPair=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
 function koLive(B){ // tabuleiros do Maia
   if(!koS)return;const T=koRounds(),S=T[T.length-1];if(!S)return;let ch=0;
@@ -1161,9 +1161,8 @@ async function liveKO(){
   let L=[{id:LV.c[0],slug:'semi-finals'},{id:LV.c[5],slug:'finals'}];try{const t=await lget('../../'+KTOUR,120000);if((t.rounds||[]).length)L=t.rounds}catch(e){if(e.message==='limite')throw e}
   const semi=r=>/semi/i.test((r.slug||'')+(r.name||'')),sdn=r=>/sudden|armag|tie/i.test((r.slug||'')+' '+(r.name||'')),off=[];
   L=[...L.filter(semi),...L.filter(r=>!semi(r)&&/final/i.test((r.slug||'')+(r.name||'')))];
-  const read=async r=>{let G=KC.get(r.id);if(G)return G;const j=await lget(r.id,9000);G=(j.games||[]).map(g=>{const [a,b]=(g.players||[]).map(pid);if(a==null||b==null||a===b)return null;const f=(g.fen||'').split(' ');
-      return {g:[a,b,g.status in S?S[g.status]:null,sdn(r)?1:0,0,null],mv:!!g.lastMove,fen:g.fen,ply:2*((+f[5]||1)-1)+(f[1]==='b'?1:0),ck:(g.players||[]).map(p=>p.clock/100)}}).filter(Boolean);
-    if(j.round&&j.round.finished&&G.length&&G.every(z=>z.g[2]!=null))KC.set(r.id,G);return G};
+  const read=async r=>{let G;const j=await lget(r.id,semi(r)&&koS.s[2]?120000:9000);G=(j.games||[]).map(g=>{const [a,b]=(g.players||[]).map(pid);if(a==null||b==null||a===b)return null;const f=(g.fen||'').split(' ');
+      return {g:[a,b,g.status in S?S[g.status]:null,sdn(r)?1:0,0,null],mv:!!g.lastMove,fen:g.fen,ply:2*((+f[5]||1)-1)+(f[1]==='b'?1:0),ck:(g.players||[]).map(p=>p.clock/100)}}).filter(Boolean);return G}; // a fonte marca a rodada como encerrada entre uma partida e outra, então não dá para guardar
   let fin=false,live_=0;const put=G=>{const by=new Map();for(const z of G){const k=kPair(z.g[0],z.g[1]);by.has(k)?by.get(k).push(z):by.set(k,[z])}
     for(const [k,Z] of by){const rk=z=>z.g[2]!=null?0:z.mv?1:2,m=off.filter(h=>kPair(h.g[0],h.g[1])===k&&!h.g[3]).length;Z.sort((a,b)=>rk(a)-rk(b));let c=m;for(const z of Z){if(!z.g[3]&&c>=4)z.g[3]=1;if(!z.g[3])c++;off.push(z)}}};
   for(const r of L){if(!semi(r)){koFrom(off,old);if(!koS.s[2]&&Date.now()<Date.UTC(2026,11,30,16,0))break;fin=true}
