@@ -30,7 +30,8 @@ header h1{font-size:clamp(32px,5vw,50px)}
 header .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(20px,4vw,56px);align-items:end}
 header p{margin-top:12px;color:#dfe5ff}header .mut{color:#c6d0ff}
 #top{display:grid;gap:4px}
-#top button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(120px,178px) minmax(0,1fr);gap:12px;align-items:center;min-height:36px;width:100%}
+header .th{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-weight:600}#top u{text-decoration:none;text-align:right;font-weight:700}
+#top button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(120px,178px) minmax(0,1fr) 58px;gap:12px;align-items:center;min-height:36px;width:100%}
 #top button:focus-visible{outline:3px solid #fff}
 #top b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #top i{padding-right:62px;white-space:nowrap;display:flex;align-items:center;gap:8px;font-style:normal;font-weight:700}
@@ -59,7 +60,7 @@ main{padding-block:28px 48px}
     <p class="mut" id="lv" role="status" style="margin-top:14px"></p><div class="run" style="margin-top:8px"><button id="lb">Buscar agora</button></div>
     <progress id="bar" max="1" value="0" hidden></progress>
   </div>
-  <div><p style="margin:0 0 8px;font-weight:600">Chance de título</p><div id="top" class="num"></div></div>
+  <div><p class="th"><span>Chance de título</span><span>Vaga na semifinal</span></p><div id="top" class="num"></div></div>
 </div></header>
 <nav aria-label="Seções"><div class="in"><a href="#rodada">Rodada</a><a href="#proxima">Próxima rodada</a><a href="#algoritmo">Algoritmo</a><a href="#torneio">Torneio inteiro</a><a href="#mata-mata">Mata-mata</a><a href="#evolucao">Evolução</a><a href="#chances">Chances</a><a href="#classificacao">Classificação</a><a href="#jogador">Jogador</a><a href="#modelo">Como funciona</a></div></nav>
 
@@ -206,7 +207,7 @@ th.l,td.l{text-align:left}td a{color:inherit;font-weight:600;text-decoration:non
 <section id="v-classificacao" hidden>
   <h2 id="ct"></h2><div id="champ"></div>
   <div class="bar"><input class="find" id="q2" type="search" placeholder="Buscar jogador" aria-label="Buscar na classificação"></div>
-  <p class="mut" style="max-width:68ch;margin-bottom:12px">Critérios de desempate, na ordem oficial: Buchholz corte 1 (soma dos pontos dos adversários, sem o pior), Buchholz total e rating médio dos adversários, sem o menor. Depois vem o confronto direto.</p><div style="overflow-x:auto"><table class="rk"><thead><tr><th class="l">Pos.</th><th class="l">Jogador</th><th>Pontos</th><th>Buchholz<br>corte 1</th><th>Buchholz<br>total</th><th>Rating<br>adv.</th></tr></thead><tbody id="rank"></tbody></table></div>
+  <p class="mut" style="max-width:68ch;margin-bottom:12px">Critérios de desempate, na ordem oficial: Buchholz corte 1 (soma dos pontos dos adversários, sem o pior), Buchholz total e rating médio dos adversários, sem o menor. Depois vem o confronto direto.</p><div style="overflow-x:auto"><table class="rk"><thead><tr><th class="l">Pos.</th><th class="l">Jogador</th><th>Pontos</th><th>Vaga na<br>semifinal</th><th>Buchholz<br>corte 1</th><th>Buchholz<br>total</th><th>Rating<br>adv.</th></tr></thead><tbody id="rank"></tbody></table></div>
   <div class="bar"><button id="more2">Mostrar todos</button></div>
 </section>
 
@@ -695,12 +696,13 @@ function ranking(){
   $('ct').textContent=!n?'Ranking inicial':n===NR?(champ?'Classificação final':'Classificação do suíço'):'Classificação após a '+ord(n);
   $('champ').innerHTML=(champ&&n===NR?`<div class="champ"><h3>${esc(nm(champ.c))} campeão</h3><p>Venceu ${esc(nm(champ.v))} na final.${sim||KO.some(g=>g[4]===2)?' Resultado de uma única simulação.':''}</p></div>`:n?'<p class="mut" style="margin-top:8px">Os quatro primeiros vão às semifinais.'+(sim?' Inclui resultados sorteados.':'')+'</p>':'');
   const V=L.map((i,p)=>[i,p+1]).filter(([i])=>hit(q,i)),cut=many[1]||q?999:25;
-  $('rank').innerHTML=V.slice(0,cut).map(([i,p])=>`<tr class="${n&&p===4&&!q?'cut':''}"><td class="l">${p}</td><td class="l"><a href="#jogador" data-p="${i}">${fl(i)}${esc(nm(i))}</a><span class="mut">${RT[i]}</span></td><td><b>${pt(s.p[i])}</b></td><td>${dec(e.k1[i]/2)}</td><td>${dec(e.k2[i]/2)}</td><td>${e.k3[i]||'–'}</td></tr>`).join('');
+  $('rank').innerHTML=V.slice(0,cut).map(([i,p])=>`<tr class="${n&&p===4&&!q?'cut':''}"><td class="l">${p}</td><td class="l"><a href="#jogador" data-p="${i}">${fl(i)}${esc(nm(i))}</a><span class="mut">${RT[i]}</span></td><td><b>${pt(s.p[i])}</b></td><td data-s="${i}">${pc(mc.p[i],mc.n)}</td><td>${dec(e.k1[i]/2)}</td><td>${dec(e.k2[i]/2)}</td><td>${e.k3[i]||'–'}</td></tr>`).join('');
   $('more2').hidden=!!q; $('more2').textContent=many[1]?'Mostrar só os 25 primeiros':'Mostrar todos';
 }
 function chances(){
   const o=mc,L=RT.map((_,i)=>i).sort((a,b)=>o.t[b]-o.t[a]||o.p[b]-o.p[a]||o.x[b]-o.x[a]||o.s[b]-o.s[a]),mx=o.t[L[0]],q=fold($('q3').value.trim());
-  $('top').innerHTML=L.slice(0,8).filter(i=>o.t[i]).map(i=>`<button data-p="${i}" aria-label="${esc(nm(i))}, ${pc(o.t[i],o.n)}"><b>${fl(i)}${esc(sh(i))}</b><i style="--w:${100*o.t[i]/mx}%">${pc(o.t[i],o.n)}</i></button>`).join('');
+  $('top').innerHTML=L.slice(0,8).filter(i=>o.t[i]).map(i=>`<button data-p="${i}" aria-label="${esc(nm(i))}, título ${pc(o.t[i],o.n)}, semifinal ${pc(o.p[i],o.n)}"><b>${fl(i)}${esc(sh(i))}</b><i style="--w:${100*o.t[i]/mx}%">${pc(o.t[i],o.n)}</i><u>${pc(o.p[i],o.n)}</u></button>`).join('');
+  $('rank').querySelectorAll('[data-s]').forEach(c=>c.textContent=pc(o.p[c.dataset.s],o.n));
   $('cn').textContent=o.n.toLocaleString('pt-BR')+' simulações a partir dos resultados oficiais e dos que você marcou. Pontos no suíço é a média das 19 rodadas.';
   const cut=many[2]||q?999:25; $('odds').innerHTML=L.filter(i=>hit(q,i)).slice(0,cut).map(i=>`<tr><td class="l"><a href="#jogador" data-p="${i}">${fl(i)}${esc(nm(i))}</a><span class="mut">${RT[i]}</span></td><td><b>${pc(o.t[i],o.n)}</b></td><td>${pc(o.x[i],o.n)}</td><td>${pc(o.p[i],o.n)}</td><td>${dec(o.s[i]/o.n/2)}</td></tr>`).join('');
   $('more3').hidden=!!q; $('more3').textContent=many[2]?'Mostrar só os 25 primeiros':'Mostrar todos';
