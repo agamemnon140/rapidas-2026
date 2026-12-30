@@ -60,7 +60,7 @@ main{padding-block:28px 48px}
     <p class="mut" id="lv" role="status" style="margin-top:14px"></p><div class="run" style="margin-top:8px"><button id="lb">Buscar agora</button></div>
     <progress id="bar" max="1" value="0" hidden></progress>
   </div>
-  <div><p class="th"><span>Chance de título</span><span>Vaga na semifinal</span></p><div id="top" class="num"></div></div>
+  <div><p class="th"><span>Chance de título</span><span id="tk">Vaga na semifinal</span></p><div id="top" class="num"></div></div>
 </div></header>
 <nav aria-label="Seções"><div class="in"><a href="#rodada">Rodada</a><a href="#proxima">Próxima rodada</a><a href="#algoritmo">Algoritmo</a><a href="#torneio">Torneio inteiro</a><a href="#mata-mata">Mata-mata</a><a href="#evolucao">Evolução</a><a href="#chances">Chances</a><a href="#classificacao">Classificação</a><a href="#jogador">Jogador</a><a href="#modelo">Como funciona</a></div></nav>
 
@@ -80,7 +80,7 @@ main{padding-block:28px 48px}
 .seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.seg button[aria-pressed=true]{background:var(--fill);color:var(--on)}
 .news{background:var(--red);color:light-dark(#fff,#0f1430);padding:10px 14px;border-radius:6px;margin-bottom:14px;font-weight:600;max-width:none}
 .tag{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;font-weight:600}.tag i{font-style:normal;padding:1px 9px;border-radius:4px;background:var(--blk);color:light-dark(#fff,#0f1430)}.tag i.new{background:var(--red)}.tag i.sim{background:none;color:var(--red);border:1.5px dashed var(--red)}.tag .z{color:var(--red)}
-.g.fin{background:var(--soft);margin-inline:-12px;padding-inline:12px}.g.fin .lose{opacity:.55}
+.g>.kl2{grid-column:2/-1;margin:0;font-size:14px;font-weight:600;max-width:none}@media(max-width:600px){.g>.kl2{grid-column:1/-1}}.g.fin{background:var(--soft);margin-inline:-12px;padding-inline:12px}.g.fin .lose{opacity:.55}
 .pl2{grid-column:2/-1;display:grid;grid-template-columns:46px minmax(0,1fr);gap:5px 8px;align-items:center;font-size:13px;color:var(--mut)}.pl2 .pb{grid-column:auto}.pl2 .pb.old{height:16px;line-height:16px;font-size:12px;opacity:.62}.pb{color:var(--ink)}.pb.res span{opacity:.28}.pb.res span.hit{opacity:1}
 @media(max-width:600px){.tag,.pl2{grid-column:1/-1}}
 .im{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;font-size:14px;color:var(--mut)}.im b{color:var(--ink)}
@@ -635,7 +635,7 @@ let prov=-1;const PV=D.R.length<NR&&D.R.every(r=>r.every(g=>g[2]!=null));
 const fresh=()=>{const o=D.R.map(r=>r.map(([a,b,x])=>[a-1,b-1,x,0]));if(PV){o.push(E.pair(E.load(o.map(r=>r.map(g=>g.slice(0,3)))).s).map(([a,b])=>[a,b,b<0?2:null,0]));prov=o.length-1}return o};
 const KEY='blitz26-v1'; let R=fresh(), view=R.length-1, champ=null, undo=[], who=0, KO=[], mc=BASE, mcKey='', many=[0,0,0,0,0], timer, worker;
 const valid=q=>Array.isArray(q)&&q.length>=3&&q.length<=NR&&q.every(r=>Array.isArray(r)&&r.every(g=>Array.isArray(g)&&g.length===4&&g[0]>=0&&g[0]<E.N&&g[1]>=-1&&g[1]<E.N&&(g[2]===null||g[2]>=0&&g[2]<=5)));
-const DV=JSON.stringify(D.R).length+'-'+D.R.length+'-'+D.R.flat().filter(g=>g[2]==null).length; const pack=()=>({R,view,champ,who,KO,dv:DV}), take=s=>{if(s&&valid(s.R)){R=s.R;view=Math.min(Math.max(0,s.view|0),R.length-1);champ=null;KO=Array.isArray(s.KO)?s.KO.filter(g=>Array.isArray(g)&&g[0]>=0&&g[0]<E.N&&g[1]>=0&&g[1]<E.N):[];who=s.who>=0&&s.who<E.N?s.who|0:0}};
+const DV=JSON.stringify(D.R).length+'-'+D.R.length+'-'+D.R.flat().filter(g=>g[2]==null).length; const pack=()=>({R,view,champ,who,KO,dv:DV}), take=s=>{if(s&&valid(s.R)){R=s.R;view=Math.max(0,s.view|0);champ=null;KO=Array.isArray(s.KO)?s.KO.filter(g=>Array.isArray(g)&&g[0]>=0&&g[0]<E.N&&g[1]>=0&&g[1]<E.N):[];who=s.who>=0&&s.who<E.N?s.who|0:0}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch{}};
 const done=r=>r.every(g=>g[2]!=null), X=r=>r.map(g=>g.slice(0,3));
 const push=()=>{undo.push(JSON.stringify(pack()));if(undo.length>40)undo.shift()};
@@ -667,9 +667,10 @@ function weigh(){
   const map=o=>new Map((o&&o.g||[]).map(g=>[g[0]+'-'+g[1],g])),I=real(),H=map(HC.get(hk(R.slice(0,view).map(X)))),C=map(view===I.length-1&&mcKey===kOf(I)?mc:null),k=so==='p'?11:5,cut=so==='p'?[40,15,6]:[15,5,2];
   return g=>{const key=g[0]+'-'+g[1],o=(g[2]==null||g[3]===2)&&C.get(key)||H.get(key);if(!o)return null;const q=(b,x)=>o[2+x]?100*o[b+x]/o[2+x]:0,v=[q(k,2),q(k,0),q(k+3,0),q(k+3,2)],s=Math.max(0,v[0]-v[1])+Math.max(0,v[2]-v[3]);return [s,s>=cut[0]?4:s>=cut[1]?3:s>=cut[2]?2:1,...v]};
 }
-function impRow(m,a,b){if(!m)return '';const [s,l,...v]=m,p=q=>q?pc(q,100):'0%',w=so==='p'?'semifinal':'título',n=s>=15?Math.round(s)+'':dec(s);
+function impRow(m,a,b,w0){if(!m)return '';const [s,l,...v]=m,p=q=>q?pc(q,100):'0%',w=w0||(so==='p'?'semifinal':'título'),n=s>=15?Math.round(s)+'':dec(s);
   return `<div class="im n${l} num"><i aria-hidden="true">${[1,2,3,4].map(z=>`<u${z<=l?' class="f"':''}></u>`).join('')}</i><b>Importância ${['','baixa','média','alta','muito alta'][l]}</b><span>Chance de ${w} em jogo: ${n} p.p.</span>${l>1?[[a,v[0],v[1]],[b,v[2],v[3]]].map(([i,x,y])=>`<span>${esc(sh(i))}: ${p(x)} se vencer, ${p(y)} se perder</span>`).join(''):''}</div>`}
 function games(){
+  $('q').parentElement.hidden=view>=NR;if(view>=NR)return koGames();
   const act=document.activeElement,fk=act&&$('games').contains(act)&&act.dataset.k!=null?[act.dataset.k,act.dataset.x]:null,W=weigh();
   const r=R[view],q=fold($('q').value.trim()),st=strengthNow(view),{s}=E.load(R.slice(0,view).map(X)),L=r.map((g,k)=>[g,k]).filter(([g])=>hit(q,g[0])||g[1]>=0&&hit(q,g[1])).map(z=>[...z,W&&z[0][1]>=0?W(z[0]):null]),cut=!many[0]&&!q?20:999;
   const lab={3:'1 por W.O.',4:'0 por W.O.',5:'W.O. duplo'};
@@ -701,7 +702,7 @@ function ranking(){
 }
 function chances(){
   const o=mc,L=RT.map((_,i)=>i).sort((a,b)=>o.t[b]-o.t[a]||o.p[b]-o.p[a]||o.x[b]-o.x[a]||o.s[b]-o.s[a]),mx=o.t[L[0]],q=fold($('q3').value.trim());
-  $('top').innerHTML=L.slice(0,8).filter(i=>o.t[i]).map(i=>`<button data-p="${i}" aria-label="${esc(nm(i))}, título ${pc(o.t[i],o.n)}, semifinal ${pc(o.p[i],o.n)}"><b>${fl(i)}${esc(sh(i))}</b><i style="--w:${100*o.t[i]/mx}%">${pc(o.t[i],o.n)}</i><u>${pc(o.p[i],o.n)}</u></button>`).join('');
+  $('top').innerHTML=L.slice(0,8).filter(i=>o.t[i]).map(i=>`<button data-p="${i}" aria-label="${esc(nm(i))}, título ${pc(o.t[i],o.n)}, ${koS?'final':'semifinal'} ${pc((koS?o.x:o.p)[i],o.n)}"><b>${fl(i)}${esc(sh(i))}</b><i style="--w:${100*o.t[i]/mx}%">${pc(o.t[i],o.n)}</i><u>${pc((koS?o.x:o.p)[i],o.n)}</u></button>`).join('');$('tk').textContent=koS?'Vaga na final':'Vaga na semifinal';
   $('rank').querySelectorAll('[data-s]').forEach(c=>c.textContent=pc(o.p[c.dataset.s],o.n));
   $('cn').textContent=o.n.toLocaleString('pt-BR')+' simulações a partir dos resultados oficiais e dos que você marcou. Pontos no suíço é a média das 19 rodadas.';
   const cut=many[2]||q?999:25; $('odds').innerHTML=L.filter(i=>hit(q,i)).slice(0,cut).map(i=>`<tr><td class="l"><a href="#jogador" data-p="${i}">${fl(i)}${esc(nm(i))}</a><span class="mut">${RT[i]}</span></td><td><b>${pc(o.t[i],o.n)}</b></td><td>${pc(o.x[i],o.n)}</td><td>${pc(o.p[i],o.n)}</td><td>${dec(o.s[i]/o.n/2)}</td></tr>`).join('');
@@ -718,7 +719,57 @@ function koOne(a,b){ // a = mais bem colocado
   return {a,b,x,y,w,o};
 }
 let KL=null;
-function koCalc(){koS=null;champ=null;if(!(R.length===NR&&done(R[NR-1])))return;const L=KL||E.ranking(E.load(R.map(X)).s).L.slice(0,4),s=[koOne(L[0],L[3]),koOne(L[1],L[2])];if(s[0].w!=null&&s[1].w!=null){const [p,q]=L.indexOf(s[0].w)<L.indexOf(s[1].w)?[s[0].w,s[1].w]:[s[1].w,s[0].w];s.push(koOne(p,q));if(s[2].w!=null)champ={c:s[2].w,v:s[2].w===s[2].a?s[2].b:s[2].a}}koS={L,s}}
+function koCalc(){koS=null;champ=null;if(!(R.length===NR&&done(R[NR-1])))return;const L=KL||E.ranking(E.load(R.map(X)).s).L.slice(0,4),s=[koOne(L[0],L[3]),koOne(L[1],L[2])];if(KF)for(const m of s)if(KF.includes(m.a)!==KF.includes(m.b))m.w=KF.includes(m.a)?m.a:m.b;if(s[0].w!=null&&s[1].w!=null){const [p,q]=L.indexOf(s[0].w)<L.indexOf(s[1].w)?[s[0].w,s[1].w]:[s[1].w,s[0].w];s.push(koOne(p,q));if(s[2].w!=null)champ={c:s[2].w,v:s[2].w===s[2].a?s[2].b:s[2].a}}koS={L,s}}
+// ---- mata-mata como rodadas: cada partida é uma rodada depois da 19ª ----
+let KF=null;const KT=['1ª partida','2ª partida','3ª partida','4ª partida','morte súbita'],kname=S=>(S.f?'Final':'Semifinais')+': '+KT[S.q];
+function koRounds(){const out=[];if(koS)for(const [f,ms,d] of [[0,koS.s.slice(0,2),0],[1,koS.s.slice(2),2]])for(let q=0;q<5;q++){
+  const G=ms.map((m,i)=>[i+d,m,m.o.find(z=>z.k===q)]).filter(z=>z[2]);if(!G.length)continue;out.push({f,q,G});if(G.some(z=>!z[2].g||z[2].g[2]==null))return out}return out}
+const vmax=()=>R.length-1+koRounds().length;
+// chance exata do mata-mata: soma todos os placares possíveis para 300 sorteios fixos de força
+const KZ=(()=>{let s=7;const u=()=>{s=(s*16807)%2147483647;return s/2147483647},o=[];for(let i=0;i<300;i++)o.push([0,1,2,3].map(()=>Math.sqrt(-2*Math.log(u()))*Math.cos(6.283185307*u())));return o})(),KQ=new Map();
+const drK=(a,b)=>{const o=E.odds({m:ST.m,v:new Float64Array(E.N)},a,b,null),z=ST.m[a]-ST.m[b]+CFG.h,e=1/(1+Math.pow(10,-z/400));return o[1]/Math.max(1e-6,4*e*(1-e))};
+function koP(list,fix){
+  const L=koS.L,key=JSON.stringify([L,list,KF&&fix?KF:0,ST.m[L[0]],ST.m[L[1]]]);if(KQ.has(key))return KQ.get(key);
+  const cc=new Map(),dr=(a,b)=>{const k=a+'-'+b;if(!cc.has(k))cc.set(k,drK(a,b));return cc.get(k)},x=[0,0,0,0],t=[0,0,0,0],of=(a,b)=>list.filter(g=>g[0]===a&&g[1]===b||g[0]===b&&g[1]===a);
+  const pm=(a,b,f)=>{const G=of(a,b),n4=G.filter(g=>!g[3]),sd=G.find(g=>g[3]),fw=n4[0]?n4[0][0]:a,i=L.indexOf(a),j=L.indexOf(b),el=1/(1+Math.pow(10,-(f[i]-f[j])/400));
+    const go=(k,u,v)=>{if(u>4)return 1;if(v>4)return 0;if(k===4)return u>v?1:u<v?0:sd&&sd[2]!=null?((sd[2]===2?sd[0]:sd[1])===a?1:0):sd&&sd[5]?(sd[0]===a?sd[5][0]:1-sd[5][0]):el;
+      const g=n4[k],W=g?g[0]:k&1?(fw===a?b:a):fw,s=W===a;if(g&&g[2]!=null)return s?go(k+1,u+g[2],v+2-g[2]):go(k+1,u+2-g[2],v+g[2]);
+      let q=g&&g[5];if(!q){const d=(s?f[i]-f[j]:f[j]-f[i])+CFG.h,e=1/(1+Math.pow(10,-d/400)),D=Math.min(dr(W,s?b:a)*4*e*(1-e),1.9*Math.min(e,1-e));q=[e-D/2,D,1-e-D/2]}
+      return s?q[0]*go(k+1,u+2,v)+q[1]*go(k+1,u+1,v+1)+q[2]*go(k+1,u,v+2):q[0]*go(k+1,u,v+2)+q[1]*go(k+1,u+1,v+1)+q[2]*go(k+1,u+2,v)};return go(0,0,0)};
+  for(const z of KZ){const f=L.map((i,k)=>ST.m[i]+ST.v[i]*z[k]);let a=pm(L[0],L[3],f),b=pm(L[1],L[2],f);if(KF&&fix){a=KF.includes(L[0])?1:0;b=KF.includes(L[1])?1:0}
+    x[0]+=a;x[3]+=1-a;x[1]+=b;x[2]+=1-b;for(const [i,pi] of [[0,a],[3,1-a]])for(const [j,pj] of [[1,b],[2,1-b]]){if(!(pi*pj))continue;const h=i<j,w=pm(L[h?i:j],L[h?j:i],f),c=pi*pj;t[h?i:j]+=c*w;t[h?j:i]+=c*(1-w)}}
+  const o={x:new Map(L.map((i,k)=>[i,x[k]/300])),t:new Map(L.map((i,k)=>[i,t[k]/300]))};if(KQ.size>300)KQ.clear();KQ.set(key,o);return o}
+const koSw=()=>swDone()&&JSON.stringify(real())===baseKey;
+function koMC(){const q=koP(koReal(),1),n=BASE.n,o={...BASE,t:BASE.t.map((_,i)=>Math.round(n*(q.t.get(i)||0))),x:BASE.x.map((_,i)=>Math.round(n*(q.x.get(i)||0)))};
+  if(o.r)o.r=o.r.map((v,i)=>q.x.has(i)?(()=>{const t=q.t.get(i),x=q.x.get(i),k=koS.L.filter(j=>q.x.get(j)<.5||j===i).length;return [t+2*(x-t)+3.5*(1-x),t>.1?1:x-t>.1?2:3,1-x>.1?4:x-t>.1?2:1]})():v);return o}
+// lista para comparar "se vencer" e "se perder": a partida k do confronto recebe o resultado v
+const koIf=(z,v,past)=>{const same=h=>h[0]===z.w&&h[1]===z.b||h[0]===z.b&&h[1]===z.w,K=KO.filter(h=>h[4]!==2||z.g&&z.g[4]===2),I=[];let n=0;for(const h of K){if(!same(h)){if(past?past(h):h[2]!=null||h[5])I.push(h);continue}const k=h[3]?4:n++;if(k<z.k&&h[2]!=null)I.push(h)}return [...I,[z.w,z.b,v,z.sd,0,null]]};
+function koGames(){
+  const S=koRounds()[view-NR];$('seg').innerHTML='';$('more').hidden=true;if(!S)return;
+  const lab=(u,c,hit)=>{const w=Math.round(u[0]*100),z=Math.round(u[2]*100),d=100-w-z,t=(v,k)=>`<span class="${k===hit?'hit':''}" style="width:${v}%">${v>9?v+'%':''}</span>`;return `<div class="pb num ${c}" role="img" aria-label="Brancas ${w}%, empate ${d}%, pretas ${z}%">${t(w,0)}${t(d,1)}${t(z,2)}</div>`};
+  const now=koP(koReal(),1),sim=KO.some(g=>g[4]===2);
+  // o que valia antes desta rodada: tira do outro confronto as partidas do mesmo número em diante
+  const cnt=new Map(),ix=new Map();for(const h of KO){const k=Math.min(h[0],h[1])+'-'+Math.max(h[0],h[1]);const n=h[3]?4:(cnt.get(k)||0);if(!h[3])cnt.set(k,n+1);ix.set(h,[k,n])}
+  const past=h=>{const [k,n]=ix.get(h)||['',9],fin=koS.s[2]&&k===Math.min(koS.s[2].a,koS.s[2].b)+'-'+Math.max(koS.s[2].a,koS.s[2].b)?1:0;return h[2]!=null&&(fin<S.f||fin===S.f&&n<S.q)};
+  $('hint').textContent=(S.q===4?'Morte súbita: o empate dá a vitória a quem joga de pretas. ':'')+'Barra: vitória das brancas, empate, vitória das pretas. '+(LP.size?'Agora vem da posição; Antes é a previsão do início da partida. ':'')+'Clique em 1, ½ ou 0 para marcar.';
+  $('games').innerHTML=S.G.map(([n,m,z],i)=>{const a=z.w,b=z.b,g=z.g,x=g?g[2]:null,o=g?g[4]:0,fin=x!=null,lp=!fin?LP.get(a+'-'+b):null;
+    let u=0,v=0;for(const y of m.o)if(y.k<z.k&&y.g&&y.g[2]!=null){if(y.w===m.a){u+=y.g[2];v+=2-y.g[2]}else{v+=y.g[2];u+=2-y.g[2]}}
+    const s0=j=>j===m.a?u:v,sx=j=>j===m.a?m.x:m.y,A=j=>`<a href="#jogador" data-p="${j}">${fl(j)}${esc(nm(j))}</a><span class="mut num">${RT[j]} · ${pt(s0(j))} no confronto</span>`;
+    const e=1/(1+Math.pow(10,-(ST.m[a]-ST.m[b])/400)),pre=z.sd?[e,0,1-e]:E.odds(ST,a,b,null),k3=fin?2-x:-1,fresh=NEW.has('k'+n+z.k),wn=k3===1&&z.sd?b:k3===0?a:b;
+    const tag=fin?`<div class="tag"><i class="${o===2?'sim':fresh?'new':''}">${o===2?'Sorteado':fresh?'Acabou agora':'Encerrado'}</i><span>${k3===1?'Empate'+(z.sd?', e '+esc(sh(b))+' passa':''):esc(sh(wn))+' venceu'}</span>${z.sd?'':`<span class="mut num" style="display:inline">tinha ${Math.round(100*pre[k3])}% de chance</span>${pre[k3]<.2?'<span class="z">Zebra</span>':''}`}</div>`:'';
+    const bars=fin?`<div class="pl2"><span>Antes</span>${lab(pre,'res',k3)}</div>`:lp&&lp.p?`<div class="pl2"><span><b>Agora</b></span>${lab(lp.p)}<span>Antes</span>${lab(pre,'old')}</div>`:lab(pre);
+    let im='';if(!sim){const [W,Q]=[2,0].map(q=>koP(koIf(z,q,past),0).t),V=[W.get(a),Q.get(a),Q.get(b),W.get(b)].map(q=>100*q),s=(Math.max(0,V[0]-V[1])+Math.max(0,V[2]-V[3]))/(S.f?2:1);im=impRow([s,s>=15?4:s>=5?3:s>=2?2:1,...V],a,b,'título')}
+    const pw=j=>(S.f?now.t:now.x).get(j),line=m.w!=null?`${esc(sh(m.w))} ${S.f?'é o campeão':'está na final'}: ${pt(sx(m.w))} x ${pt(sx(m.w===m.a?m.b:m.a))}`:`Placar do confronto: ${esc(sh(m.a))} ${pt(m.x)} x ${pt(m.y)} ${esc(sh(m.b))}`+(sim?'':`. Chance de ${S.f?'título':'ir à final'}: ${esc(sh(m.a))} ${pc(pw(m.a),1)}, ${esc(sh(m.b))} ${pc(pw(m.b),1)}`);
+    return `<div class="g ${fin?'fin':''}"><span class="no mut num">${S.f?'F':'S'+(i+1)}</span><div class="${k3===2?'lose':''}">${A(a)}</div><div class="r ${o===2?'sim':''}" role="group" aria-label="Resultado">${[[2,'1','Vitória das brancas'],[1,'½','Empate'],[0,'0','Vitória das pretas']].map(([q,t,l])=>`<button data-m="${n}" data-k="${z.k}" data-x="${q}" aria-label="${l}" aria-pressed="${x===q}">${t}</button>`).join('')}</div><div class="b ${k3===0?'lose':''}">${A(b)}</div>${tag}${bars}${lp?posRow(lp):''}${im}<p class="num kl2">${line}.</p></div>`}).join('');
+  const w=S.G.filter(z=>z[2].g&&z[2].g[2]!=null).length;document.title=(w?`(${w}/${S.G.length}) `:'')+'Simulador Mundial de Blitz 2026';
+}
+function koNext(){ // aba Próxima rodada
+  const T=koRounds(),S=T[T.length-1],P=koP(koReal(),1),a=i=>`<a href="#jogador" data-p="${i}">${fl(i)}${esc(nm(i))}</a>`;for(const k of ['xo','xa','xb','xc','xd'])$(k).textContent='';$('more5').hidden=true;
+  if(champ){$('xt').textContent='Torneio encerrado';$('xs').textContent=`${nm(champ.c)} é o campeão.`;return}
+  $('xt').textContent=kname(S);$('xs').textContent='As cores alternam a cada partida. No 2 a 2, uma partida de morte súbita decide.';$('xc').textContent='Confrontos';
+  $('xa').innerHTML=S.G.map(([,m,z])=>`<div class="nx num"><span>${a(z.w)} <span class="mut">${pt(z.w===m.a?m.x:m.y)}</span></span><i>x</i><span>${a(z.b)} <span class="mut">${pt(z.b===m.a?m.x:m.y)}</span></span></div>`).join('');
+  if(!S.f){const L=koS.L,C=[];for(const i of [L[0],L[3]])for(const j of [L[1],L[2]])C.push([i,j,P.x.get(i)*P.x.get(j)]);$('xd').textContent='Finais possíveis';$('xb').innerHTML=C.filter(c=>c[2]>0).sort((u,v)=>v[2]-u[2]).map(([i,j,q])=>row(`${esc(sh(i))} x ${esc(sh(j))}`,q,1,pc(q,1))).join('')}
+}
 function bracket(){
   const o=mc,fresh_=mcKey===kOf(real()),A=i=>`<a href="#jogador" data-p="${i}" style="color:inherit;text-decoration:none">${fl(i)}${esc(nm(i))}</a>`;$('kr').hidden=$('kc').hidden=!koS;
   if(!koS){const L=RT.map((_,i)=>i).sort((a,b)=>o.p[b]-o.p[a]||o.t[b]-o.t[a]).slice(0,16);
@@ -731,10 +782,11 @@ function bracket(){
     ${m.o.map(z=>{const x=z.g?z.g[2]:null,p=z.g&&x==null&&z.g[5];return `<div class="kg"><span class="mut num">${z.sd?'MS':z.k+1}</span><span>${esc(sh(z.w))}</span><div class="r ${z.g&&z.g[4]===2?'sim':''}" role="group" aria-label="${z.sd?'Morte súbita':'Partida '+(z.k+1)}">${[[2,'1','Vitória das brancas'],[1,'½','Empate'],[0,'0','Vitória das pretas']].map(([v,t,l])=>`<button data-m="${n}" data-k="${z.k}" data-x="${v}" aria-label="${l}" aria-pressed="${x===v}">${t}</button>`).join('')}</div><span>${esc(sh(z.b))}</span>${p?`<div class="im num"><b>Em andamento</b><span>chance pela posição: brancas ${Math.round(100*p[0])}%, empate ${Math.round(100*p[1])}%, pretas ${Math.round(100*p[2])}%</span></div>`:''}</div>`}).join('')}</div>`};
   $('kb').innerHTML=koS.s.map(card).join('')+(koS.s.length<3?'<div class="f"><h3>Final</h3><p class="mut">Sai dos vencedores das duas semifinais.</p></div>':'');
 }
-$('kb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=koS.s[b.dataset.m],k=+b.dataset.k,x=+b.dataset.x,z=m.o.find(z=>z.k===k);push();say('');
+const koClick=b=>{const m=koS.s[b.dataset.m],k=+b.dataset.k,x=+b.dataset.x,z=m.o.find(z=>z.k===k);push();say('');
   // garante as partidas anteriores na lista, para manter a ordem
   if(!z.g){for(const y of m.o)if(!y.g&&y.k<=k){y.g=[y.w,y.b,null,y.sd,0,null];KO.push(y.g)}}
   const off=z.g[2]===x&&z.g[4]!==2;z.g[2]=off?null:x;z.g[4]=off?0:1;render()};
+$('kb').onclick=e=>{const b=e.target.closest('button');if(b)koClick(b)};
 $('kr').onclick=()=>{push();KO=KO.filter(g=>g[4]!==2);const s=strengthNow(NR);crown(RT.map((_,i)=>s.m[i]+E.gauss()*s.v[i]));render()};
 $('kc').onclick=()=>{push();KO=KO.filter(g=>g[4]!==2);render()};
 // ---- quem ainda pode cruzar com quem: contagem das simulações, por rodada futura ----
@@ -771,17 +823,23 @@ function player(){
   $('cs').innerHTML=nf?`<div class="cq">${cz.map((v,k)=>`<span role="img" aria-label="${k+1}ª rodada: ${v>0?'brancas':v<0?'pretas':'sem partida'}"><s class="${v<0?'k':v?'':'n'}"></s>${k+1}</span>`).join('')}</div><p style="margin:8px 0 0"><b class="num">${nw}</b> de brancas e <b class="num">${nb}</b> de pretas.${cp.length&&nf<NR?` ${R[nf]&&!R[nf].some(g=>g[0]===i||g[1]===i)?'Saiu do torneio.':cu?`Na ${ord(nf+1)}, ${cu[1]<0?'está de bye':'joga de '+(cu[0]===i?'brancas':'pretas')}.`:`Para a ${ord(nf+1)}, ${two||Math.abs(df)>1?'precisa de':df?'quer':'prefere'} ${sd>0?'brancas':'pretas'}.`}`:''}</p>`:'';
   const p0=Math.max(0,Math.min(ps-3,RT.length-5));$('rh').textContent=nf?`Classificação após a ${ord(nf)}`:'Classificação';
   $('rv').innerHTML=nf?ce.L.slice(p0,p0+5).map((q,k)=>`<tr class="${q===i?'eu':''}"><td class="l">${p0+k+1}</td><td class="l"><a href="#jogador" data-p="${q}">${fl(q)}${esc(nm(q))}</a><span class="mut">${RT[q]}</span></td><td><b>${pt(cs.p[q])}</b></td><td>${dec(ce.k1[q]/2)}</td><td>${dec(ce.k2[q]/2)}</td><td>${ce.k3[q]||'–'}</td></tr>`).join(''):'<tr><td colspan="6" class="l mut">Ainda não há rodada completa.</td></tr>';
-  $('camp').innerHTML=R.map((r,k)=>{const g=r.find(g=>g[0]===i||g[1]===i);if(!g)return '';const w=g[0]===i,j=w?g[1]:g[0],x=g[2],y=x==null?'a jogar':j<0?'bye, 1 ponto':x>2?(x===5||(x===3)!==w?'derrota por W.O.':'vitória por W.O.'):['derrota','empate','vitória'][w?x:2-x];return `<div class="g" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="mut num">${k+1}</span><div>${j<0?'Sem adversário':`<a href="#jogador" data-p="${j}">${fl(j)}${esc(nm(j))}</a><span class="mut">${RT[j]} · ${age(j)} anos · de ${w?'brancas':'pretas'}${nf?` · tem <b>${pt(cs.p[j])} pt${cs.p[j]>2?'s':''}</b> (${ce.L.indexOf(j)+1}º)`:''}</span>`}</div><b>${y}${g[3]===2?' (sorteado)':''}</b></div>`}).join('');
+  $('camp').innerHTML=R.map((r,k)=>{const g=r.find(g=>g[0]===i||g[1]===i);if(!g)return '';const w=g[0]===i,j=w?g[1]:g[0],x=g[2],y=x==null?'a jogar':j<0?'bye, 1 ponto':x>2?(x===5||(x===3)!==w?'derrota por W.O.':'vitória por W.O.'):['derrota','empate','vitória'][w?x:2-x];return `<div class="g" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="mut num">${k+1}</span><div>${j<0?'Sem adversário':`<a href="#jogador" data-p="${j}">${fl(j)}${esc(nm(j))}</a><span class="mut">${RT[j]} · ${age(j)} anos · de ${w?'brancas':'pretas'}${nf?` · tem <b>${pt(cs.p[j])} pt${cs.p[j]>2?'s':''}</b> (${ce.L.indexOf(j)+1}º)`:''}</span>`}</div><b>${y}${g[3]===2?' (sorteado)':''}</b></div>`}).join('')+koRounds().map(S=>{const z=S.G.find(z=>z[2].w===i||z[2].b===i);if(!z)return '';const g=z[2],w=g.w===i,j=w?g.b:g.w,x=g.g?g.g[2]:null;return `<div class="g" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="mut num">${S.f?'F':'S'}${S.q+1}</span><div><a href="#jogador" data-p="${j}">${fl(j)}${esc(nm(j))}</a><span class="mut">${kname(S)} · de ${w?'brancas':'pretas'}</span></div><b>${x==null?'a jogar':['derrota','empate','vitória'][w?x:2-x]}${g.g&&g.g[4]===2?' (sorteado)':''}</b></div>`}).join('');
 }
+function koHead(){
+  const T=koRounds(),S=T[view-NR],last=view>=vmax();$('rt').textContent=S?kname(S):'';$('prev').disabled=false;$('next').disabled=last;const go=$('go');go.hidden=false;go.disabled=false;go.textContent=last?'Ver a chave do mata-mata':'Ir para a partida mais recente';
+  $('draw').disabled=!last||!S||S.G.every(z=>z[2].g&&z[2].g[2]!=null&&z[2].g[4]!==2);$('draw').textContent=S&&S.G.some(z=>z[2].g&&z[2].g[4]===2)?'Sortear de novo':'Sortear resultados';
+  $('all').disabled=!!champ&&!KO.some(g=>g[4]===2);$('clear').disabled=!KO.some(g=>g[4]===2);$('undo').disabled=!undo.length;
+}
+function koState(){const T=koRounds(),S=T[T.length-1];return S&&(T.length>1||S.G.some(z=>z[2].g))?'Suíço encerrado. '+kname(S)+(S.G.some(z=>LP.has(z[2].w+'-'+z[2].b)&&(!z[2].g||z[2].g[2]==null))?', em andamento.':'.'):'Suíço encerrado. Agora vem o mata-mata.'}
 function head(){
-  const r=R[view],n=R.length,L=R[n-1],full=done(L),miss=r.filter(g=>g[2]==null).length;
-  $('rt').textContent=ord(view+1); $('prev').disabled=!view; $('next').disabled=view>=n-1;
-  const go=$('go'); go.hidden=false; go.textContent=full?(n===NR?'Ver o mata-mata':'Emparceirar a '+ord(n+1)):view<n-1?'Ir para a '+ord(n):'Emparceirar a '+ord(n+1); go.disabled=!full&&view===n-1;
+  const ko=view>=NR,r=R[ko?NR-1:view],n=R.length,L=R[n-1],full=done(L);if(!ko){
+  $('rt').textContent=ord(view+1); $('prev').disabled=!view; $('next').disabled=view>=(koS?vmax():n-1);
+  const go=$('go'); go.hidden=false; go.textContent=full?(n===NR?'Ir para o mata-mata':'Emparceirar a '+ord(n+1)):view<n-1?'Ir para a '+ord(n):'Emparceirar a '+ord(n+1); go.disabled=!full&&view===n-1;
   if(n===NR&&!full&&view===n-1)go.hidden=true;
   $('draw').disabled=view!==n-1||!r.some(g=>g[2]==null||g[3]===2); $('draw').textContent=r.some(g=>g[3]===2)?'Sortear de novo':'Sortear resultados';
-  $('all').disabled=n===NR&&full&&!!champ&&!R.some(r=>r.some(g=>g[3]===2))&&!KO.some(g=>g[4]===2); $('clear').disabled=!R.some(r=>r.some(g=>g[3]===2))&&!KO.some(g=>g[4]===2); $('undo').disabled=!undo.length;
+  $('all').disabled=n===NR&&full&&!!champ&&!R.some(r=>r.some(g=>g[3]===2))&&!KO.some(g=>g[4]===2); $('clear').disabled=!R.some(r=>r.some(g=>g[3]===2))&&!KO.some(g=>g[4]===2); $('undo').disabled=!undo.length;}else koHead();
   const I=real(),l=I[I.length-1],a=l.filter(g=>g[2]!=null&&g[1]>=0).length,t=l.filter(g=>g[1]>=0).length,k=I.length;
-  $('state').textContent=champ&&swDone()&&!KO.some(g=>g[4]===2)?`${nm(champ.c)} é o campeão.`:a===t&&k===NR?'Suíço encerrado. '+(koReal().length?'Mata-mata em andamento.':'Agora vem o mata-mata.'):!t||!k||k===1&&!a?'O torneio ainda não começou. São 19 rodadas e depois o mata-mata com quatro.':a===t?`${k} de ${NR} rodadas jogadas.`:`${k-1} de ${NR} rodadas jogadas. ${ord(k)}: ${a} de ${t} resultados marcados.`;
+  $('state').textContent=champ&&swDone()&&!KO.some(g=>g[4]===2)?`${nm(champ.c)} é o campeão.`:a===t&&k===NR?koState():!t||!k||k===1&&!a?'O torneio ainda não começou. São 19 rodadas e depois o mata-mata com quatro.':a===t?`${k} de ${NR} rodadas jogadas.`:`${k-1} de ${NR} rodadas jogadas. ${ord(k)}: ${a} de ${t} resultados marcados.`;
 }
 // ---- confrontos da próxima rodada ----
 let pj=null,pjKey='',pw=null;
@@ -793,6 +851,7 @@ function project(){
   try{const w=pw=new Worker(mkUrl());w.onmessage=e=>{w.terminate();if(w===pw)ok(e.data.o)};w.postMessage([RT,NR,CFG,I,0,sd])}catch{setTimeout(()=>ok(E.project(I,sd)),30)}
 }
 function nextView(){
+  if(koS)return koNext();
   if(!pj){$('xt').textContent='Próxima rodada';$('xs').textContent=pj===null?'Calculando os confrontos.':'Não há rodada seguinte: a 19ª é a última; depois vem o mata-mata.';for(const k of ['xo','xa','xb','xc','xd'])$(k).textContent='';$('more5').hidden=true;return}
   const q=fold($('q5').value.trim()),n=pj.open.length,f=(i,s)=>`<a href="#jogador" data-p="${i}">${fl(i)}${esc(nm(i))}</a> <span class="mut num">${pt(Math.round(s))}</span>`,L=pj.L,sure=L.filter(l=>l[2]>.9999).sort((a,b)=>Math.max(b[4],b[5])-Math.max(a[4],a[5])||b[4]+b[5]-a[4]-a[5]||a[0]-b[0]);
   $('xt').textContent=ord(pj.next+1)+(n?': o que já se sabe':': confrontos definidos');
@@ -922,8 +981,9 @@ const histRO=new ResizeObserver(draw);histRO.observe($('hist'));
 // calcula em segundo plano as previsões passadas que ainda não existem
 function fillHist(){if(worker)return;const {I,K}=status();for(let k=0;k<=K;k++){const J=I.slice(0,k);if(!HC.get(hk(J))?.g)return spawn(J,600,o=>{keep(J,o);evo();games();fillHist()},()=>{},()=>{})}}
 
-function render(){if(!(R.length===NR&&done(R[NR-1])))KO=[];const I=real();ST=E.strength([].concat(...I));koCalc();head();games();ranking();chances();player();evo();project();algo();bracket();save();
-  const key=kOf(I); if(key!==mcKey){clearTimeout(timer);if(key===baseKey){stop();mc=BASE;mcKey=key;chances();player();evo();bracket()}else timer=setTimeout(()=>run(SN()),900)}}
+function render(){if(!(R.length===NR&&done(R[NR-1])))KO=[];const I=real();ST=E.strength([].concat(...I));koCalc();if(view>vmax())view=vmax();head();games();ranking();chances();player();evo();project();algo();bracket();save();
+  const key=kOf(I);if(koSw()){stop();clearTimeout(timer);mc=koMC();mcKey=key;chances();player();evo();bracket();return}
+  if(key!==mcKey){clearTimeout(timer);if(key===baseKey){stop();mc=BASE;mcKey=key;chances();player();evo();bracket()}else timer=setTimeout(()=>run(SN()),900)}}
 function stop(){if(worker){worker.terminate();worker=null}$('bar').hidden=true;$('mc').textContent='Recalcular chances'}
 let url;
 const mkUrl=()=>url=url||URL.createObjectURL(new Blob([makeEngine.toString()+';onmessage=e=>{const [rt,nr,c,I,n,s,ko]=e.data,E=makeEngine(rt,nr,c);postMessage({o:n?E.simulate(I,n,s,(a,b)=>postMessage({p:a/b}),ko):E.project(I,s)})}'],{type:'text/javascript'}));
@@ -961,15 +1021,15 @@ $('apply').onclick=()=>{
   push();const same=old&&old.length===g.length&&g.every(z=>old.some(q=>pk(q)===pk(z)));if(same)for(const z of g)if(z[2]==null){const q=old.find(q=>pk(q)===pk(z));if(q[3]===1){z[2]=q[2];z[3]=1}}
   R.length=k;R.push(g);champ=null;view=k;$('paste').value='';say(`${ord(k+1)} atualizada: ${g.length} mesas, ${g.filter(z=>z[2]!=null).length} com resultado.`);render();
 };
-$('go').onclick=()=>{const n=R.length;if(!done(R[n-1])){view=n-1}else{push();if(n===NR){undo.pop();location.hash='mata-mata'}else{addRound();view=R.length-1}}say('');many[0]=0;render()};
-$('draw').onclick=()=>{push();fillRound(view,true);champ=null;say('');render()};
-$('all').onclick=()=>{push();if(R.some(r=>r.some(g=>g[3]===2)))wipe();KO=KO.filter(g=>g[4]!==2);let f;do{const k=R.length-1;if(!done(R[k]))fillRound(k);if(R.length===NR)break;addRound()}while(true);const s=strengthNow(NR);f=RT.map((_,i)=>s.m[i]+E.gauss()*s.v[i]);crown(f);view=NR-1;say('');location.hash='mata-mata';render()};
+$('go').onclick=()=>{if(view>=NR){if(view>=vmax())location.hash='mata-mata';else view=vmax();return render()}if(R.length===NR&&done(R[NR-1])&&koS){view=NR;say('');return render()}const n=R.length;if(!done(R[n-1])){view=n-1}else{push();if(n===NR){undo.pop()}else{addRound();view=R.length-1}}say('');many[0]=0;render()};
+$('draw').onclick=()=>{push();if(view>=NR){for(const [,m,z] of koRounds()[view-NR].G){if(z.g&&z.g[2]!=null&&z.g[4]!==2)continue;for(const y of m.o)if(!y.g&&y.k<=z.k){y.g=[y.w,y.b,null,y.sd,0,null];KO.push(y.g)}const l=LP.get(z.w+'-'+z.b),e=1/(1+Math.pow(10,-(ST.m[z.w]-ST.m[z.b])/400)),q=l&&l.p||(z.sd?[e,0,1-e]:E.odds(ST,z.w,z.b,null)),u=Math.random();z.g[2]=u<q[0]?2:u<q[0]+q[1]?1:0;z.g[4]=2}say('');return render()}fillRound(view,true);champ=null;say('');render()};
+$('all').onclick=()=>{push();if(R.some(r=>r.some(g=>g[3]===2)))wipe();KO=KO.filter(g=>g[4]!==2);let f;do{const k=R.length-1;if(!done(R[k]))fillRound(k);if(R.length===NR)break;addRound()}while(true);const s=strengthNow(NR);f=RT.map((_,i)=>s.m[i]+E.gauss()*s.v[i]);crown(f);view=1e9;say('');location.hash='mata-mata';render()};
 function wipe(){KO=KO.filter(g=>g[4]!==2);const k=R.findIndex(r=>r.some(g=>g[3]===2));if(k<0)return;R.length=k+1;for(const g of R[k])if(g[3]===2){g[2]=null;g[3]=0}champ=null;view=Math.min(view,k)}
 $('clear').onclick=()=>{push();wipe();say('');render()};
 $('undo').onclick=()=>{const u=undo.pop();if(u)take(JSON.parse(u));say('');render()};
 $('reset').onclick=()=>{push();R=fresh();view=R.length-1;champ=null;KO=[];say('De volta aos resultados oficiais. Use Desfazer se foi engano.');render()};
 $('prev').onclick=()=>{view--;say('');render()};$('next').onclick=()=>{view++;say('');render()};
-$('games').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=R[view][b.dataset.k],x=+b.dataset.x;push();say('');setRes(view,g,g[2]===x&&g[3]!==2?null:x,1);render();const f=$('games').querySelector(`[data-k="${b.dataset.k}"][data-x="${x}"]`);f&&f.focus()};
+$('games').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m!=null){koClick(b);const f=$('games').querySelector(`[data-m="${b.dataset.m}"][data-x="${b.dataset.x}"]`);if(f)f.focus();return}const g=R[view][b.dataset.k],x=+b.dataset.x;push();say('');setRes(view,g,g[2]===x&&g[3]!==2?null:x,1);render();const f=$('games').querySelector(`[data-k="${b.dataset.k}"][data-x="${x}"]`);f&&f.focus()};
 $('mc').onclick=()=>$('bar').hidden?run(+$('n').value):stop();
 $('one0').onclick=$('one1').onclick=()=>goOne([]);$('one2').onclick=()=>goOne(real_=real());
 $('met').onchange=e=>{metr=e.target.value;evo()};$('hl').onchange=e=>{hl=+e.target.value;evo()};$('q4').oninput=evo;$('q5').oninput=nextView;
@@ -979,7 +1039,7 @@ $('who').innerHTML=RT.map((_,i)=>i).sort((a,b)=>nm(a).localeCompare(nm(b))).map(
 document.addEventListener('click',e=>{const a=e.target.closest('[data-p]');if(!a)return;who=+a.dataset.p;player();save();if(a.tagName==='BUTTON')location.hash='jogador';if(location.hash==='#jogador')document.querySelector('nav').scrollIntoView()});
 const V=['rodada','proxima','algoritmo','torneio','mata-mata','evolucao','classificacao','chances','jogador','modelo'],route=()=>{const h=V.includes(location.hash.slice(1))?location.hash.slice(1):'rodada';for(const v of V)$('v-'+v).hidden=v!==h;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(h==='evolucao')draw();const c=document.querySelector('nav a[aria-current]'),n=c.parentElement;n.scrollLeft=c.offsetLeft-n.offsetLeft-60};
 addEventListener('hashchange',route);E.setSeed(Date.now()&0x7fffffff);
-const start=d=>{try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.dv===DV)take(o)}catch{}if(d&&d.R&&d.dv===DV)take(d);try{const o=JSON.parse(localStorage.getItem(KEY+'-um'));if(o&&o.rs&&o.rs.length===NR&&o.L.length===E.N&&o.p&&o.log&&o.Q)one=o}catch{}if(!one)playOne([]);oneView();route();render();setTimeout(fillHist,300)};
+const start=d=>{try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.dv===DV)take(o)}catch{}if(d&&d.R&&d.dv===DV)take(d);try{const o=JSON.parse(localStorage.getItem(KEY+'-um'));if(o&&o.rs&&o.rs.length===NR&&o.L.length===E.N&&o.p&&o.log&&o.Q)one=o}catch{}if(!one)playOne([]);if(R.length===NR&&done(R[NR-1]))view=1e9;else view=Math.min(view,R.length-1);oneView();route();render();setTimeout(fillHist,300)};
 start();
 // ---- ao vivo: lê a transmissão pública do Lichess a cada 30 s ----
 const LV={a:['vHMreyUz','KFNzpmDg','yQmeM0qv','XXIwjCxW','5eN0Yh82','Hll5OLBD','bDNumlhe','dvLnnFvO','bIRIahFC','SDejJZIU','GT6OIftN','szEbiBoK','CH3adY7P','YiFS46J5','brufqsFR','MrstmtYP','jik3D7Kg','W1rUdJcP','yZOMa3Si'],b:['J5hTt4CV','Fcc2gQXE','2SMDtt1V','iKhR8Do0','qiLJAVRl','YzCN68Q3','3mZAuzbw','pKkDVv04','LtP5AaO7','EbW2W3ln','LOMFURly','7DxwbIHp','tcC7kfCz','aZn1jBuJ','9rgMYsAl','MozprkFZ','kRnocrpm','lkoRQhgA','6HIueMc7'],c:['CovD9SWa','K9K9OiLP','SrNlsw6J','vExTm943','yrw48ziQ','dYHvKHhl','hjFffPa7','zxb7yYSl','sLj7193E','VMOvIWye']}; // c: semifinais (4 partidas e morte súbita) e final
@@ -1075,21 +1135,56 @@ async function liveRound(k){
 // a cor da 1ª rodada vem de sorteio: quando sai a lista oficial, o motor passa a usar a mesma
 function setIni(r){const g=r.find(g=>g[0]===0||g[1]===0);if(!g)return;const v=g[0]===0?1:-1;if(v!==CFG.ini){CFG.ini=v;axKey=''}}
 // semifinais e final: lê só as partidas que ainda podem existir
-const KC=new Map();
-async function liveKO(){
-  if(!koS)return '';const was=JSON.stringify(koReal()),S={'1-0':2,'½-½':1,'1/2-1/2':1,'0-1':0};let live_=0,o=KO.filter(g=>g[4]===1);
-  try{const q=((await lget(LV.c[0],15000)).games||[]).map(g=>(g.players||[]).map(pid));if(q.length===2&&q.flat().every(v=>v!=null)&&new Set(q.flat()).size===4){const rk=E.ranking(E.load(R.map(X)).s).L,s=q.flat().sort((a,b)=>rk.indexOf(a)-rk.indexOf(b)),op=a=>{const m=q.find(z=>z.includes(a));return m[0]===a?m[1]:m[0]},a=s[0],d=op(a),r=s.filter(v=>v!==a&&v!==d);KL=[a,r[0],r[1],d]}}catch(e){if(e.message==='limite')throw e}
-  const off=[];for(let i=0;i<10;i++){
-    KO=off.concat(o.filter(g=>!off.some(h=>h[3]===g[3]&&h[0]===g[0]&&h[1]===g[1])));koCalc();const M=i<5?koS.s.slice(0,2):koS.s.slice(2);
-    if(!M.length)break;if(M.every(m=>m.w!=null&&!KO.some(g=>g[4]===1))&&i%5)continue;if(i%5===4&&!M.some(m=>m.x===4&&m.y===4))continue;
-    let G=KC.get(i);if(!G){const j=await lget(LV.c[i],15000);G=(j.games||[]).map(g=>{const [a,b]=(g.players||[]).map(pid);return a==null||b==null?null:[a,b,g.status in S?S[g.status]:null,i%5===4?1:0,0,null]}).filter(Boolean);if(G.length&&G.every(g=>g[2]!=null))KC.set(i,G)}
-    if(!G.length)break;off.push(...G.map(g=>g.slice()));if(G.some(g=>g[2]==null)){live_=1;
-      try{const r=await fetch(MB+'/rounds/blitz-open-knockout-'+(i<5?'semifinals':'finals')+(i%5===4?'-sudden-death':'-game-'+(i%5+1)),{cache:'no-store'});if(r.ok)for(const b of (await r.json()).boards||[]){const a=pid(b.white),g=off.find(g=>g[0]===a&&g[2]==null);if(g&&b.status==='live'&&b.bar&&b.bar.length===3)g[5]=b.bar.slice()}}catch{}
-      if(i%5<3&&i<5)continue;break}}
-  KO=off.concat(o.filter(g=>!off.some(h=>h[3]===g[3]&&h[0]===g[0]&&h[1]===g[1])));koCalc();
-  if(JSON.stringify(koReal())!==was){render();if(koS&&!champ&&Date.now()-lastRun>20000){lastRun=Date.now();run(2000)}}else bracket();
-  return champ?` ${nm(champ.c)} é o campeão.`:live_?' Mata-mata em andamento, na aba Mata-mata.':' Esperando a próxima partida do mata-mata.';
+const KC=new Map(),KTOUR='PVuyLaQd';let kES=null,kR='',kOK=0,kW=false;
+const kPair=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
+function koLive(B){ // tabuleiros do Maia
+  if(!koS)return;const T=koRounds(),S=T[T.length-1];if(!S)return;let ch=0;
+  for(const b of B||[]){if(b.status!=='live'||!b.fen)continue;const a=pid(b.white),c=pid(b.black),z=S.G.find(z=>z[2].w===a&&z[2].b===c&&(!z[2].g||z[2].g[2]==null));if(!z)continue;
+    const key=a+'-'+c,o=LP.get(key)||{},w=b.bar&&b.bar.length===3&&b.bar.every(v=>v>=0&&v<=1)?b.bar:null;if(!w&&o.src!=='maia')continue;
+    LP.set(key,{...o,fen:b.fen,ply:+b.ply||0,mv:Math.max(1,Math.ceil((+b.ply||0)/2)),ck:[b.clock_white_s,b.clock_black_s].every(v=>typeof v==='number')?[b.clock_white_s,b.clock_black_s]:o.ck,p:w||o.p,src:'maia',ev:typeof b.sf_cp==='number'?b.sf_cp/100:o.ev,mate:b.sf_mate!=null?+b.sf_mate:b.sf_cp!=null?null:o.mate,risk:typeof b.risk==='number'?b.risk:null,turn:b.fen.split(' ')[1]});ch=1}
+  if(ch){kOK=Date.now();koSync()}
 }
+function koSync(){ // passa a chance pela posição para a conta do mata-mata
+  for(const g of KO)if(g[2]==null){const l=LP.get(g[0]+'-'+g[1]);g[5]=l&&l.p?l.p.slice():null}
+  if(koSw()){mc=koMC();mcKey=kOf(real());chances()}view=Math.min(view,vmax());if(view>=NR)games();bracket();head();
+}
+function koStream(r){
+  if(document.hidden||!liveOn||!r){if(kES)kES.close();kES=null;kR='';return}if(kR===r&&kES)return;if(kES)kES.close();kES=null;kR=r;
+  if(typeof EventSource==='undefined')return;const es=kES=new EventSource(MB+'/stream?round='+r);es.addEventListener('round',e=>{if(es!==kES)return;try{const m=JSON.parse(e.data);koLive(m.round&&m.round.boards)}catch{}});
+  es.onerror=()=>{if(es===kES&&es.readyState===2)kES=null};
+}
+async function liveKO(){
+  if(!koS)return '';const S={'1-0':2,'½-½':1,'1/2-1/2':1,'0-1':0},atEnd=view>=vmax(),n0=koRounds().length,was=JSON.stringify(koReal().map(g=>g.slice(0,4))),old=KO.filter(g=>g[4]===1);
+  let L=[{id:LV.c[0],slug:'semi-finals'},{id:LV.c[5],slug:'finals'}];try{const t=await lget('../../'+KTOUR,120000);if((t.rounds||[]).length)L=t.rounds}catch(e){if(e.message==='limite')throw e}
+  const semi=r=>/semi/i.test((r.slug||'')+(r.name||'')),sdn=r=>/sudden|armag|tie/i.test((r.slug||'')+' '+(r.name||'')),off=[];
+  L=[...L.filter(semi),...L.filter(r=>!semi(r)&&/final/i.test((r.slug||'')+(r.name||'')))];
+  const read=async r=>{let G=KC.get(r.id);if(G)return G;const j=await lget(r.id,9000);G=(j.games||[]).map(g=>{const [a,b]=(g.players||[]).map(pid);if(a==null||b==null||a===b)return null;const f=(g.fen||'').split(' ');
+      return {g:[a,b,g.status in S?S[g.status]:null,sdn(r)?1:0,0,null],mv:!!g.lastMove,fen:g.fen,ply:2*((+f[5]||1)-1)+(f[1]==='b'?1:0),ck:(g.players||[]).map(p=>p.clock/100)}}).filter(Boolean);
+    if(j.round&&j.round.finished&&G.length&&G.every(z=>z.g[2]!=null))KC.set(r.id,G);return G};
+  let fin=false,live_=0;const put=G=>{const by=new Map();for(const z of G){const k=kPair(z.g[0],z.g[1]);by.has(k)?by.get(k).push(z):by.set(k,[z])}
+    for(const [k,Z] of by){const rk=z=>z.g[2]!=null?0:z.mv?1:2,m=off.filter(h=>kPair(h.g[0],h.g[1])===k&&!h.g[3]).length;Z.sort((a,b)=>rk(a)-rk(b));let c=m;for(const z of Z){if(!z.g[3]&&c>=4)z.g[3]=1;if(!z.g[3])c++;off.push(z)}}};
+  for(const r of L){if(!semi(r)){koFrom(off,old);if(!koS.s[2]&&Date.now()<Date.UTC(2026,11,30,16,0))break;fin=true}
+    const G=(await read(r)).map(z=>({...z,g:z.g.slice()}));if(!G.length)continue;const ps=[...new Set(G.map(z=>kPair(z.g[0],z.g[1])))].map(k=>k.split('-').map(Number));
+    if(semi(r)&&ps.length===2&&new Set(ps.flat()).size===4){const rk=E.ranking(E.load(R.map(X)).s).L,s=ps.flat().sort((a,b)=>rk.indexOf(a)-rk.indexOf(b)),op=a=>{const m=ps.find(z=>z.includes(a));return m[0]===a?m[1]:m[0]},a=s[0],d=op(a),q=s.filter(v=>v!==a&&v!==d);KL=[a,q[0],q[1],d]}
+    if(!semi(r)&&ps.length===1&&ps[0].every(v=>koS.L.includes(v)))KF=ps[0];put(G)}
+  koFrom(off,old);const T=koRounds(),C=T[T.length-1],key=new Set();
+  if(C)for(const [,m,z] of C.G){if(z.g&&z.g[2]!=null)continue;const k=z.w+'-'+z.b,q=off.find(h=>h.g===z.g);key.add(k);if(!q||!q.mv)continue;live_++;const o=LP.get(k);
+    if(!(o&&o.src==='maia'&&Date.now()-kOK<45000)&&q.ply>=8){LP.set(k,{...(o||{}),fen:q.fen,ply:q.ply,mv:Math.max(1,Math.ceil(q.ply/2)),ck:q.ck.length===2&&q.ck.every(v=>v>=0)?q.ck:null,src:'sf',risk:null});if(evs.has(q.fen))applyPos(k);else if(!sfQ.includes(k))sfQ.push(k)}}
+  for(const k of [...LP.keys()])if(!key.has(k))LP.delete(k);if(sfQ.length&&sf===null){sf=undefined;sfStart()}sfNext();
+  if(C&&!champ){const mr='blitz-open-knockout-'+(C.f?'finals':'semifinals');koStream(mr);if(!kES||Date.now()-kOK>20000)try{const r=await fetch(MB+'/rounds/'+mr,{cache:'no-store'});if(r.ok)koLive((await r.json()).boards)}catch{}}else koStream('');
+  for(const g of KO)if(g[2]==null){const l=LP.get(g[0]+'-'+g[1]);g[5]=l&&l.p?l.p.slice():null}
+  // o que acabou agora
+  const M=[];T.forEach(S=>S.G.forEach(([n,m,z])=>{if(z.g&&z.g[2]!=null&&z.g[4]===0){const id='k'+n+z.k,v=koSeen.get(id);if(v===undefined&&kW)NEW.set(id,Date.now());koSeen.set(id,z.g[2]);if(NEW.has(id))M.push(`${sh(z.w)} ${['0-1','½-½','1-0'][z.g[2]]} ${sh(z.b)} (${S.f?'final':'semifinal'}, ${KT[z.k]})`)}}));kW=true;
+  $('news').hidden=!M.length;$('news').textContent=M.length?'Acabou agora: '+M.slice(-2).join(' · '):'';
+  if(atEnd||T.length<n0)view=1e9;
+  if(JSON.stringify(koReal().map(g=>g.slice(0,4)))!==was||T.length!==n0)render();else koSync();
+  const bad=KF&&koS.s.slice(0,2).some(m=>KF.includes(m.a)!==KF.includes(m.b)&&m.o.every(z=>z.g&&z.g[2]!=null)&&(m.x>m.y&&m.w!==m.a||m.y>m.x&&m.w!==m.b));
+  return (champ?` ${nm(champ.c)} é o campeão.`:live_?` ${kname(C)}: ${live_===1?'1 jogo':live_+' jogos'} em andamento.`:` Esperando a próxima partida: ${kname(C).toLowerCase()}.`)+(bad?' O placar de uma semifinal no Lichess não combina com os finalistas publicados; vale a lista de finalistas.':'');
+}
+const koSeen=new Map();
+function koFrom(off,old){const F=off.map(z=>z.g),n=new Map();for(const g of F){const k=kPair(g[0],g[1])+g[3];n.set(k,(n.get(k)||0)+1)}
+  // marcações suas em partidas que a fonte ainda não tem
+  const c=new Map();KO=F.concat(old.filter(g=>{const k=kPair(g[0],g[1])+g[3],i=c.get(k)||0;c.set(k,i+1);return i>=(n.get(k)||0)}));koCalc()}
 // às vezes o Lichess deixa uma mesa sem resultado por muito tempo. Se a rodada seguinte já saiu, usa o resultado que melhor explica os pares dela, até o oficial chegar
 const XM=new Map();
 function fixRes(N,k,out,d0){
@@ -1148,16 +1243,16 @@ async function live(force){
     if(PS)takePos(...PS);const np=[...LP.values()].filter(v=>v.p).length;if(LP.size)note=` ${np} de ${LP.size} jogos em andamento com chance pela posição${[...LP.values()].some(v=>v.src==='maia')?', pelo Maia':''}.`+note;else if(prov===0)note=' A 1ª rodada abaixo é a calculada pelo algoritmo, até a oficial sair.'+note;else if(prov>0)note=` ${ord(prov)} encerrada. A ${ord(prov+1)} abaixo é a calculada pelo algoritmo, até a oficial sair.`+note;else if(R[R.length-1].every(g=>g[2]==null||g[1]<0))note=` A ${ord(R.length)} ainda não começou.`+note;
     {const T=R[R.length-1].map(g=>g[0]+'-'+g[1]).filter(k=>NEW.has(k)).slice(0,4).map(k=>{const [a,b]=k.split('-').map(Number),g=R[R.length-1].find(g=>g[0]===a&&g[1]===b);return g&&g[2]!=null?`${sh(a)} ${['0-1','½-½','1-0'][g[2]]||'W.O.'} ${sh(b)}`:''}).filter(Boolean);$('news').hidden=!T.length;$('news').textContent=T.length?'Acabou agora: '+T.join(' · ')+(NEW.size>4?` e mais ${NEW.size-4}`:''):''}
     if(nextK>=NR&&Date.now()>DAY[19]-3e5)note=await liveKO()+note;
-    games();
+    if(nextK<NR)games();
     const l=R[R.length-1];$('lv').textContent=`Ao vivo. Atualizado às ${new Date().toLocaleTimeString('pt-BR')}.${done(l)&&nextK<NR&&!lim?` ${ord(R.length)} encerrada.`:''}${note}`;
   }catch(e){const l=R[R.length-1],s=Math.max(1,Math.ceil((lock-Date.now())/1000));
     $('lv').textContent=(e.message==='limite'?`O Lichess limitou as consultas. Nova tentativa em ${s>60?Math.ceil(s/60)+' min':s+' s'}.`:`Sem conexão com o Lichess (${e.message}). Nova tentativa em 30 s.`)+(prov<0&&!done(l)?' Enquanto isso, os resultados das 100 primeiras mesas vêm do Maia.':'');
     if(prov<0&&!done(l)&&!rest())maia(R.length-1)}
-  liveBusy=false;if(!liveOn)return;if(rest())return restView(/^Sem/.test($('lv').textContent)?'O Lichess não respondeu agora. ':`Atualizado às ${new Date().toLocaleTimeString('pt-BR')}. `);liveT=setTimeout(live,Math.max(30000,lock-Date.now()+500));
+  liveBusy=false;if(!liveOn)return;if(rest())return restView(/^Sem/.test($('lv').textContent)?'O Lichess não respondeu agora. ':`Atualizado às ${new Date().toLocaleTimeString('pt-BR')}. `);liveT=setTimeout(live,Math.max(nextK>=NR?10000:30000,lock-Date.now()+500));
 }
 function wipeFrom(N){const k=N.findIndex(r=>r.some(g=>g[3]===2));if(k>=0){N.length=k+1;for(const g of N[k])if(g[3]===2){g[2]=null;g[3]=0}}}
-$('lb').onclick=()=>{if(liveOn&&!liveBusy&&rest())return live(true);liveOn=!liveOn;$('lb').textContent=liveOn?'Pausar':'Retomar';if(liveOn)live();else{clearTimeout(liveT);maiaStop();$('lv').textContent='Atualização pausada. Seus sorteios e marcações ficam como estão.'}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(liveOn)live();sfNext()}else maiaStop()});
+$('lb').onclick=()=>{if(liveOn&&!liveBusy&&rest())return live(true);liveOn=!liveOn;$('lb').textContent=liveOn?'Pausar':'Retomar';if(liveOn)live();else{clearTimeout(liveT);maiaStop();koStream('');$('lv').textContent='Atualização pausada. Seus sorteios e marcações ficam como estão.'}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(liveOn)live();sfNext()}else{maiaStop();koStream('')}});
 live();
 }
 </script>
