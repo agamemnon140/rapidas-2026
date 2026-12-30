@@ -729,6 +729,7 @@ const vmax=()=>R.length-1+koRounds().length;
 const KZ=(()=>{let s=7;const u=()=>{s=(s*16807)%2147483647;return s/2147483647},o=[];for(let i=0;i<300;i++)o.push([0,1,2,3].map(()=>Math.sqrt(-2*Math.log(u()))*Math.cos(6.283185307*u())));return o})(),KQ=new Map();
 const drK=(a,b)=>{const o=E.odds({m:ST.m,v:new Float64Array(E.N)},a,b,null),z=ST.m[a]-ST.m[b]+CFG.h,e=1/(1+Math.pow(10,-z/400));return o[1]/Math.max(1e-6,4*e*(1-e))};
 function koP(list,fix){
+  list=list.map(g=>Array.isArray(g[4])?[g[0],g[1],g[2],g[3],0,g[4]]:g);
   const L=koS.L,key=JSON.stringify([L,list,KF&&fix?KF:0,ST.m[L[0]],ST.m[L[1]]]);if(KQ.has(key))return KQ.get(key);
   const cc=new Map(),dr=(a,b)=>{const k=a+'-'+b;if(!cc.has(k))cc.set(k,drK(a,b));return cc.get(k)},x=[0,0,0,0],t=[0,0,0,0],of=(a,b)=>list.filter(g=>g[0]===a&&g[1]===b||g[0]===b&&g[1]===a);
   const pm=(a,b,f)=>{const G=of(a,b),n4=G.filter(g=>!g[3]),sd=G.find(g=>g[3]),fw=n4[0]?n4[0][0]:a,i=L.indexOf(a),j=L.indexOf(b),el=1/(1+Math.pow(10,-(f[i]-f[j])/400));
