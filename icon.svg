@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Mundial de Rápidas 2026</title>
+  <rect width="512" height="512" fill="#1f3bb3"/>
+  <g transform="translate(256 256) scale(.9) translate(-246 -277)">
+    <g fill="#ff6a4d">
+      <rect x="112" y="184" width="70" height="20" rx="10"/>
+      <rect x="88" y="236" width="94" height="20" rx="10"/>
+      <rect x="112" y="288" width="70" height="20" rx="10"/>
+    </g>
+    <path fill="#fff" d="M212 136h38v30h28v-30h44v30h28v-30h38v72l-24 24v92l24 26v22H212v-22l24-26v-92l-24-24z"/>
+    <rect x="196" y="384" width="208" height="34" rx="8" fill="#fff"/>
+  </g>
+</svg>

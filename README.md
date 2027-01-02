@@ -21,6 +21,10 @@ Inclui o [stockfish.js](https://github.com/nmrugg/stockfish.js) 17.1 (build lite
 
 [Twemoji](https://github.com/jdecked/twemoji), CC BY 4.0.
 
+## Ícone
+
+Desenho próprio (torre e traços de velocidade), em `icon.svg`. Os PNGs de 180, 192 e 512 px saem dele. Cada página tem o seu `manifest.webmanifest`, para poder ir para a tela de início do celular.
+
 ## Agenda
 
 Entre um dia e outro a página não consulta Lichess nem Maia. A leitura volta 5 minutos antes da 6ª rodada (27/12, 14h de Istambul) e da 10ª (28/12, 14h) e para quando a 13ª termina. As 13 rodadas oficiais estão gravadas. No blitz (`blitz/`), as 19 do suíço, as semifinais e a final também. Os dois torneios acabaram e as páginas não consultam mais nada. Quando uma rodada fecha, a seguinte aparece calculada pelo algoritmo até a oficial sair.
